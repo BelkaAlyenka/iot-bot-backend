@@ -23,6 +23,7 @@
         @keyframes fadeIn { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
         .event-btn { background: #e2e3e5; }
         .event-led { background: #fff3cd; }
+        .event-audio { background: #d1ecf1; }
         .event-err { background: #f8d7da; color: #721c24; }
     </style>
 </head>
@@ -42,6 +43,12 @@
 </div>
 
 <div class="card">
+    <h3>🎧 Последнее аудиосообщение</h3>
+    <div id="audio-info">Пока записей нет</div>
+    <audio id="audio-player" controls preload="none" style="width:100%; margin-top:10px;"></audio>
+</div>
+
+<div class="card">
     <h3>Лог событий (Real-time)</h3>
     <ul id="events"></ul>
 </div>
@@ -50,6 +57,7 @@
     const statusEl = document.getElementById('status');
     const eventsList = document.getElementById('events');
     let ws = null;
+    let reconnectDelay = 1000;
 
     function addLogItem(text, className = '', timestamp = Date.now()) {
         const li = document.createElement('li');
@@ -72,25 +80,27 @@
     }
 
     function connectWs() {
-        const wsProtocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-        ws = new WebSocket(`${wsProtocol}//${window.location.host}/ws/status`);
+        const protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
+        const socket = new WebSocket(`${protocol}//${location.host}/ws/status`);
+        ws = socket;
 
-        ws.onopen = () => {
+        socket.onopen = () => {
+            reconnectDelay = 1000; // успех → сброс backoff
             statusEl.textContent = '✅ Подключено к серверу';
             statusEl.className = 'connected';
         };
 
-        ws.onclose = () => {
-            statusEl.textContent = '❌ Соединение потеряно. Переподключение через 3с...';
+        socket.onclose = () => {
+            if (ws !== socket) return; // это старый сокет — не он владелец соединения
+            statusEl.textContent = `❌ Соединение потеряно. Переподключение через ${reconnectDelay / 1000}с...`;
             statusEl.className = 'disconnected';
-            setTimeout(connectWs, 3000);
+            setTimeout(connectWs, reconnectDelay);
+            reconnectDelay = Math.min(reconnectDelay * 2, 15000); // backoff: 1→2→4→8→15с
         };
 
-        ws.onerror = () => {
-            ws.close();
-        };
+        socket.onerror = () => socket.close(); // закрываем СВОЙ сокет
 
-        ws.onmessage = (event) => {
+        socket.onmessage = (event) => {
             try {
                 const data = JSON.parse(event.data);
                 const ts = data.timestamp || Date.now();
@@ -98,7 +108,18 @@
                 if (data.type === 'BUTTON_PRESSED') {
                     addLogItem(`🔘 Кнопка нажата (Устройство: ${data.device})`, 'event-btn', ts);
                 } else if (data.type === 'LED_STATE') {
-                    addLogItem(`💡 Подтверждение LED: ${data.state.toUpperCase()}`, 'event-led', ts);
+                    addLogItem(`💡 Подтверждение LED: ${(data.state ?? '?').toUpperCase()}`, 'event-led', ts);
+                } else if (data.type === 'AUDIO_RECEIVED') {
+                    const duration = (data.durationSec ?? 0).toFixed(1);
+                    addLogItem(`🎧 Получено аудио: ${duration} сек`, 'event-audio', ts);
+
+                    document.getElementById('audio-info').textContent =
+                        `${data.fileName ?? 'audio.wav'} • ${duration} сек • ${data.sizeBytes ?? 0} байт`;
+
+                    const player = document.getElementById('audio-player');
+                    // cache-buster: второй пояс после no-store — гарантированно свежий файл
+                    player.src = '/api/audio/latest?t=' + ts;
+                    player.load();
                 } else if (data.type === 'SERVER_MESSAGE') {
                     addLogItem(`ℹ️ [${data.level}] ${data.message}`, '', ts);
                 } else {
@@ -124,7 +145,9 @@
             });
 
             const result = await response.json();
-            if (!response.ok) {
+            if (response.ok) {
+                addLogItem(`📤 Команда отправлена: ${state.toUpperCase()}`, 'event-led');
+            } else {
                 addLogItem(`⚠️ Ошибка сервера: ${result.error || response.statusText}`, 'event-err');
             }
         } catch (err) {
@@ -139,3 +162,4 @@
 </script>
 </body>
 </html>
+

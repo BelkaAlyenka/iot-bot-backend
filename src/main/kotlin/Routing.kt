@@ -1,5 +1,6 @@
 package io.github.belkaalyenka
 
+import io.github.belkaalyenka.audio.AudioStorage
 import io.github.belkaalyenka.mqtt.MqttService
 import io.github.belkaalyenka.ws.WebSocketHub
 import io.github.belkaalyenka.ws.event.LedStateEvent
@@ -47,6 +48,18 @@ fun Route.routes() {
         }
     }
 
+    get("/api/audio/latest") {
+        val saved = AudioStorage.latest
+        if (saved == null) {
+            call.respond(HttpStatusCode.NotFound, ErrorResponse("Пока нет ни одной записи"))
+            return@get
+        }
+
+        call.response.header(HttpHeaders.CacheControl, "no-store")
+        call.response.header(HttpHeaders.ContentDisposition, "inline; filename=\"${saved.fileName}\"")
+        call.respondFile(saved.path.toFile())
+    }
+
     webSocket("/ws/status") {
         WebSocketHub.add(this)
 
@@ -62,4 +75,5 @@ fun Route.routes() {
         }
     }
 }
+
 

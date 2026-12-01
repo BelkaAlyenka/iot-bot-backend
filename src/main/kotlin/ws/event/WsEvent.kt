@@ -54,6 +54,20 @@ data class ServerMessageEvent(
     val message: String
 ) : WsEvent()
 
+
+/**
+ * Событие: сервер собрал и сохранил новую аудиозапись.
+ * Пример JSON: {"type":"AUDIO_RECEIVED","fileName":"audio_1764...wav","durationSec":3.0,"sizeBytes":96000,"timestamp":...}
+ */
+@Serializable
+@SerialName("AUDIO_RECEIVED")
+data class AudioReceivedEvent(
+    val fileName: String,
+    val durationSec: Double,
+    val sizeBytes: Int,
+    val timestamp: Long = System.currentTimeMillis()
+) : WsEvent()
+
 /**
  * Единый JSON-форматтер.
  */

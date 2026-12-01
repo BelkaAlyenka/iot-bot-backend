@@ -2,6 +2,7 @@ package io.github.belkaalyenka.mqtt
 
 import io.github.belkaalyenka.audio.AudioCollector
 import io.github.belkaalyenka.ws.WebSocketHub
+import io.github.belkaalyenka.ws.event.AudioReceivedEvent
 import io.github.belkaalyenka.ws.event.ButtonPressedEvent
 import kotlinx.coroutines.*
 import kotlinx.coroutines.channels.Channel
@@ -17,7 +18,7 @@ import org.slf4j.LoggerFactory
 object MqttService {
 
     private val logger = LoggerFactory.getLogger(MqttService::class.java)
-    private const val BROKER_URL = "tcp://broker.hivemq.com:1883"
+    private const val BROKER_URL = "tcp://://hivemq.com"
     private const val CONNECTION_TIMEOUT_SEC = 10
     private const val KEEP_ALIVE_INTERVAL_SEC = 20
 
@@ -94,7 +95,7 @@ object MqttService {
         try {
             when (topic) {
                 TOPIC_BUTTON -> {
-                    val text = String(payload, Charsets.UTF_8) // строка только для JSON!
+                    val text = String(payload, Charsets.UTF_8)
                     val device = Json.parseToJsonElement(text).jsonObject["device"]
                         ?.jsonPrimitive?.contentOrNull ?: "unknown"
 
@@ -109,12 +110,23 @@ object MqttService {
                         "start" -> AudioCollector.onStart(
                             json["rate"]?.jsonPrimitive?.intOrNull ?: 16000
                         )
-                        "end" -> AudioCollector.onEnd()
+                        "end" -> {
+                            val saved = AudioCollector.onEnd()
+                            if (saved != null) {
+                                WebSocketHub.broadcast(
+                                    AudioReceivedEvent(
+                                        fileName = saved.fileName,
+                                        durationSec = saved.durationSec,
+                                        sizeBytes = saved.sizeBytes
+                                    )
+                                )
+                            }
+                        }
                         else -> logger.warn("⚠️ Неизвестный тип meta-сообщения: $text")
                     }
                 }
 
-                TOPIC_AUDIO_DATA -> AudioCollector.onData(payload) // байты идут как есть
+                TOPIC_AUDIO_DATA -> AudioCollector.onData(payload)
 
                 else -> logger.debug("Неизвестный топик: $topic")
             }
@@ -165,3 +177,4 @@ object MqttService {
         }
     }
 }
+
