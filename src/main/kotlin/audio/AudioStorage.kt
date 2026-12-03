@@ -11,7 +11,8 @@ data class SavedAudio(
     val fileName: String,
     val path: Path,
     val durationSec: Double,
-    val sizeBytes: Int
+    val sizeBytes: Int,
+    val complete: Boolean = true
 )
 
 /**
@@ -27,7 +28,7 @@ object AudioStorage {
     val latest: SavedAudio?
         get() = files.toList().lastOrNull()
 
-    fun save(audio: AssembledAudio): SavedAudio {
+    fun save(audio: AssembledAudio, complete: Boolean = true): SavedAudio {
         Files.createDirectories(dir)
 
         val uniqueSuffix = UUID.randomUUID().toString().take(8)
@@ -37,7 +38,7 @@ object AudioStorage {
         val wavBytes = WavWriter.build(audio)
         Files.write(path, wavBytes)
 
-        val saved = SavedAudio(name, path, audio.durationSec, wavBytes.size)
+        val saved = SavedAudio(name, path, audio.durationSec, audio.pcm.size, complete)
         files.add(saved)
         logger.info("💾 Аудио сохранено: $name (${saved.sizeBytes} байт, %.1f сек)".format(saved.durationSec))
         return saved

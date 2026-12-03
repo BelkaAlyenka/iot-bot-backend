@@ -18,7 +18,7 @@ import org.slf4j.LoggerFactory
 object MqttService {
 
     private val logger = LoggerFactory.getLogger(MqttService::class.java)
-    private const val BROKER_URL = "tcp://://hivemq.com"
+    private const val BROKER_URL = "tcp://broker.hivemq.com"
     private const val CONNECTION_TIMEOUT_SEC = 10
     private const val KEEP_ALIVE_INTERVAL_SEC = 20
 
@@ -31,12 +31,12 @@ object MqttService {
     private val clientId = MqttClient.generateClientId()
     private lateinit var client: MqttClient
 
-    // Канал теперь передаёт сырые байты (ByteArray), чтобы не портить бинарное аудио
     private val eventChannel = Channel<Pair<String, ByteArray>>(Channel.UNLIMITED)
     private val scope = CoroutineScope(Dispatchers.Default + SupervisorJob())
 
     fun start() {
         startEventProcessor()
+        startStaleSessionSweeper()
 
         client = MqttClient(BROKER_URL, clientId, MemoryPersistence())
 
@@ -52,7 +52,7 @@ object MqttService {
             }
 
             override fun messageArrived(topic: String?, message: MqttMessage?) {
-                val payload = message?.payload ?: return // сырые байты, без конвертации в String!
+                val payload = message?.payload ?: return
                 if (topic == null) return
 
                 logger.debug("📩 MQTT [$topic]: ${payload.size} байт")
@@ -91,6 +91,16 @@ object MqttService {
         }
     }
 
+    // 2. Периодическая очистка зависших сессий каждые 5 секунд
+    private fun startStaleSessionSweeper() {
+        scope.launch {
+            while (isActive) {
+                delay(5_000)
+                AudioCollector.sweepStale()
+            }
+        }
+    }
+
     private suspend fun handleMqttMessage(topic: String, payload: ByteArray) {
         try {
             when (topic) {
@@ -107,9 +117,14 @@ object MqttService {
                     val text = String(payload, Charsets.UTF_8)
                     val json = Json.parseToJsonElement(text).jsonObject
                     when (json["type"]?.jsonPrimitive?.contentOrNull) {
+                        // 3. Передаём метаданные сессии (chunks, id, device)
                         "start" -> AudioCollector.onStart(
-                            json["rate"]?.jsonPrimitive?.intOrNull ?: 16000
+                            sampleRate = json["rate"]?.jsonPrimitive?.intOrNull ?: 16000,
+                            expected = json["chunks"]?.jsonPrimitive?.intOrNull,
+                            id = json["id"]?.jsonPrimitive?.contentOrNull,
+                            device = json["device"]?.jsonPrimitive?.contentOrNull
                         )
+                        // 4. Передаём флаг целостности complete в WebSocket-событие
                         "end" -> {
                             val saved = AudioCollector.onEnd()
                             if (saved != null) {
@@ -117,7 +132,8 @@ object MqttService {
                                     AudioReceivedEvent(
                                         fileName = saved.fileName,
                                         durationSec = saved.durationSec,
-                                        sizeBytes = saved.sizeBytes
+                                        sizeBytes = saved.sizeBytes,
+                                        complete = saved.complete
                                     )
                                 )
                             }
@@ -146,8 +162,11 @@ object MqttService {
         }
     }
 
+    // 5. Метод проверки статуса подключения (например, для /health эндпоинта)
+    fun isConnected(): Boolean = ::client.isInitialized && client.isConnected
+
     suspend fun publishLedState(state: String) = withContext(Dispatchers.IO) {
-        if (!::client.isInitialized || !client.isConnected) {
+        if (!isConnected()) {
             throw IllegalStateException("MQTT клиент не подключен к брокеру")
         }
 

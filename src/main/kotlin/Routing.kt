@@ -1,6 +1,7 @@
 package io.github.belkaalyenka
 
 import io.github.belkaalyenka.audio.AudioStorage
+import io.github.belkaalyenka.audio.AudioCollector
 import io.github.belkaalyenka.mqtt.MqttService
 import io.github.belkaalyenka.ws.WebSocketHub
 import io.github.belkaalyenka.ws.event.LedStateEvent
@@ -21,7 +22,15 @@ fun Route.routes() {
     staticResources("/", "static")
 
     get("/health") {
-        call.respond(mapOf("status" to "OK"))
+        val mqtt = MqttService.isConnected()
+        call.respond(
+            HealthResponse(
+                status = if (mqtt) "OK" else "DEGRADED",
+                mqttConnected = mqtt,
+                wsClients = WebSocketHub.clientCount,
+                audioSessionActive = AudioCollector.isSessionActive()
+            )
+        )
     }
 
     post("/api/led") {
