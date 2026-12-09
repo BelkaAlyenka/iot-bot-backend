@@ -1,5 +1,6 @@
 package io.github.belkaalyenka.audio
 
+import io.github.belkaalyenka.config.AppConfig
 import org.slf4j.LoggerFactory
 import java.nio.file.Files
 import java.nio.file.Path
@@ -16,13 +17,13 @@ data class SavedAudio(
 )
 
 /**
- * Хранит сохранённые записи на диске (папка ./audio в корне проекта).
+ * Хранит сохранённые записи на диске (локально ./audio, на VPS задаётся через AUDIO_DIR).
  * Пока в памяти + на диске; в Слое 7 переедет в PostgreSQL + S3.
  */
 object AudioStorage {
 
     private val logger = LoggerFactory.getLogger(AudioStorage::class.java)
-    private val dir = Path.of("audio")
+    private val dir = Path.of(AppConfig.audioDir)
     private val files = CopyOnWriteArrayList<SavedAudio>()
 
     val latest: SavedAudio?
@@ -44,3 +45,4 @@ object AudioStorage {
         return saved
     }
 }
+
