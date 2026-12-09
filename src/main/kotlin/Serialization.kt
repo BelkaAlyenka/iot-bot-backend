@@ -10,3 +10,11 @@ data class LedResponse(val status: String, val led: String)
 
 @Serializable
 data class ErrorResponse(val error: String)
+
+@Serializable
+data class HealthResponse(
+    val status: String,
+    val mqttConnected: Boolean,
+    val wsClients: Int,
+    val audioSessionActive: Boolean
+)
