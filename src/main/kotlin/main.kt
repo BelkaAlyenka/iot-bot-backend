@@ -15,31 +15,28 @@ import kotlin.time.Duration.Companion.seconds
 private val logger = LoggerFactory.getLogger("Application")
 
 fun main() {
-    logger.info("⚙️ Конфиг: ${AppConfig.describe()}")
+    val server = embeddedServer(Netty, port = AppConfig.port, host = AppConfig.host) {
+        monitor.subscribe(ApplicationStarted) { MqttService.start() }
+        monitor.subscribe(ApplicationStopping) { MqttService.stop() }
 
-    embeddedServer(Netty, port = AppConfig.port, host = AppConfig.host) {
-        monitor.subscribe(ApplicationStarted) {
-            MqttService.start()
-        }
-        monitor.subscribe(ApplicationStopping) {
-            MqttService.stop()
-        }
-
-        install(ContentNegotiation) {
-            json()
-        }
-
+        install(ContentNegotiation) { json() }
         install(WebSockets) {
             pingPeriod = 15.seconds
             timeout = 15.seconds
-            maxFrameSize = 1024 * 1024L
+            maxFrameSize = Long.MAX_VALUE
             masking = false
         }
+        routing { routes() }
+    }
 
-        routing {
-            routes()
-        }
-    }.start(wait = true)
+    logger.info("⚙️ Конфиг: ${AppConfig.describe()}")
+
+    Runtime.getRuntime().addShutdownHook(Thread {
+        server.stop(1000, 5000)
+    })
+
+    server.start(wait = true)
 }
+
 
 

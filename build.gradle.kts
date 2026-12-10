@@ -9,7 +9,13 @@ group = "io.github.belkaalyenka"
 version = "1.0.0-SNAPSHOT"
 
 application {
-    mainClass = "io.ktor.server.netty.EngineMain"
+    mainClass.set("io.github.belkaalyenka.MainKt")
+}
+
+ktor {
+    fatJar {
+        archiveFileName.set("iot-backend.jar")
+    }
 }
 
 kotlin {
@@ -32,3 +38,4 @@ dependencies {
 tasks.withType<Test> {
     useJUnitPlatform()
 }
+
