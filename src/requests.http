@@ -1,0 +1,60 @@
+@host = http://localhost:8080
+@token = test123
+
+### Здоровье (открыт, без токена)
+GET {{host}}/health
+
+### Включить LED
+POST {{host}}/api/led
+Content-Type: application/json
+X-App-Token: {{token}}
+
+{
+  "state": "on"
+}
+
+### Выключить LED
+POST {{host}}/api/led
+Content-Type: application/json
+X-App-Token: {{token}}
+
+{
+  "state": "off"
+}
+
+### Негатив: неверное значение → 400 (токен нужен!)
+POST {{host}}/api/led
+Content-Type: application/json
+X-App-Token: {{token}}
+
+{
+  "state": "banana"
+}
+
+### Негатив: битый JSON → 400 (токен нужен!)
+POST {{host}}/api/led
+Content-Type: application/json
+X-App-Token: {{token}}
+
+{ "state": on }
+
+### Негатив: БЕЗ токена → 401
+POST {{host}}/api/led
+Content-Type: application/json
+
+{
+  "state": "on"
+}
+
+### Негатив: неверный токен → 401
+POST {{host}}/api/led
+Content-Type: application/json
+X-App-Token: wrong-token
+
+{
+  "state": "on"
+}
+
+### Последняя аудиозапись (до первой записи → 404)
+GET {{host}}/api/audio/latest
+X-App-Token: {{token}}
