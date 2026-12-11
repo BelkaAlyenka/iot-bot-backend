@@ -1,6 +1,7 @@
 package io.github.belkaalyenka.mqtt
 
 import io.github.belkaalyenka.audio.AudioCollector
+import io.github.belkaalyenka.config.AppConfig
 import io.github.belkaalyenka.ws.WebSocketHub
 import io.github.belkaalyenka.ws.event.AudioReceivedEvent
 import io.github.belkaalyenka.ws.event.ButtonPressedEvent
@@ -18,15 +19,16 @@ import org.slf4j.LoggerFactory
 object MqttService {
 
     private val logger = LoggerFactory.getLogger(MqttService::class.java)
-    private const val BROKER_URL = "tcp://broker.hivemq.com"
     private const val CONNECTION_TIMEOUT_SEC = 10
     private const val KEEP_ALIVE_INTERVAL_SEC = 20
 
-    private const val TOPIC_PREFIX = "iot_bot_demo_7842"
-    private const val TOPIC_LED = "$TOPIC_PREFIX/led"
-    private const val TOPIC_BUTTON = "$TOPIC_PREFIX/button"
-    private const val TOPIC_AUDIO_META = "$TOPIC_PREFIX/audio/meta"
-    private const val TOPIC_AUDIO_DATA = "$TOPIC_PREFIX/audio/data"
+    // Удалили старую const val BROKER_URL, оставили только чтение из AppConfig:
+    private val BROKER_URL = AppConfig.brokerUrl
+    private val TOPIC_PREFIX = AppConfig.topicPrefix
+    private val TOPIC_LED = "$TOPIC_PREFIX/led"
+    private val TOPIC_BUTTON = "$TOPIC_PREFIX/button"
+    private val TOPIC_AUDIO_META = "$TOPIC_PREFIX/audio/meta"
+    private val TOPIC_AUDIO_DATA = "$TOPIC_PREFIX/audio/data"
 
     private val clientId = MqttClient.generateClientId()
     private lateinit var client: MqttClient
@@ -67,7 +69,16 @@ object MqttService {
             isAutomaticReconnect = true
             connectionTimeout = CONNECTION_TIMEOUT_SEC
             keepAliveInterval = KEEP_ALIVE_INTERVAL_SEC
+
+            AppConfig.mqttUser?.let { userName = it }
+            AppConfig.mqttPassword?.let { password = it.toCharArray() }
+
+            // Включаем TLS/SSL для защищённых соединений
+            if (BROKER_URL.startsWith("ssl://", ignoreCase = true)) {
+                socketFactory = javax.net.ssl.SSLSocketFactory.getDefault()
+            }
         }
+
 
         logger.info("🔌 Подключаемся к MQTT брокеру: $BROKER_URL")
         try {
@@ -196,4 +207,5 @@ object MqttService {
         }
     }
 }
+
 

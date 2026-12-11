@@ -58,6 +58,25 @@
     const eventsList = document.getElementById('events');
     let ws = null;
     let reconnectDelay = 1000;
+    let authRequired = false;
+
+    async function initAuth() {
+        try {
+            const h = await fetch('/health').then(r => r.json());
+            authRequired = !!h.authRequired;
+        } catch { authRequired = false; }
+    }
+
+    function getToken(force = false) {
+        if (!authRequired) return '';
+        if (force) localStorage.removeItem('appToken');
+        let t = localStorage.getItem('appToken');
+        if (!t) {
+            t = prompt('Токен доступа к пульту:');
+            if (t) localStorage.setItem('appToken', t.trim());
+        }
+        return (t || '').trim();
+    }
 
     function addLogItem(text, className = '', timestamp = Date.now()) {
         const li = document.createElement('li');
@@ -81,7 +100,9 @@
 
     function connectWs() {
         const protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
-        const socket = new WebSocket(`${protocol}//${location.host}/ws/status`);
+        const socket = new WebSocket(
+            `${protocol}//${location.host}/ws/status?token=${encodeURIComponent(getToken())}`
+        );
         ws = socket;
 
         socket.onopen = () => {
@@ -90,8 +111,15 @@
             statusEl.className = 'connected';
         };
 
-        socket.onclose = () => {
+        socket.onclose = (e) => {
             if (ws !== socket) return; // это старый сокет — не он владелец соединения
+            if (e.code === 1008) {                       // сервер отверг токен
+                statusEl.textContent = '🔑 Неверный токен';
+                statusEl.className = 'disconnected';
+                getToken(true);                          // спросить заново
+                setTimeout(connectWs, 500);
+                return;
+            }
             statusEl.textContent = `❌ Соединение потеряно. Переподключение через ${reconnectDelay / 1000}с...`;
             statusEl.className = 'disconnected';
             setTimeout(connectWs, reconnectDelay);
@@ -118,7 +146,7 @@
 
                     const player = document.getElementById('audio-player');
                     // cache-buster: второй пояс после no-store — гарантированно свежий файл
-                    player.src = '/api/audio/latest?t=' + ts;
+                    player.src = '/api/audio/latest?t=' + ts + '&token=' + encodeURIComponent(getToken());
                     player.load();
                 } else if (data.type === 'SERVER_MESSAGE') {
                     addLogItem(`ℹ️ [${data.level}] ${data.message}`, '', ts);
@@ -140,9 +168,15 @@
         try {
             const response = await fetch('/api/led', {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
+                headers: { 'Content-Type': 'application/json', 'X-App-Token': getToken() },
                 body: JSON.stringify({ state: state })
             });
+
+            if (response.status === 401) {
+                getToken(true);
+                addLogItem('🔑 Неверный токен — введите заново', 'event-err');
+                return;
+            }
 
             const result = await response.json();
             if (response.ok) {
@@ -158,8 +192,9 @@
         }
     }
 
-    connectWs();
+    initAuth().then(connectWs);
 </script>
 </body>
 </html>
+
 

@@ -1,5 +1,6 @@
 package io.github.belkaalyenka.tools
 
+import io.github.belkaalyenka.config.AppConfig
 import org.eclipse.paho.client.mqttv3.MqttClient
 import org.eclipse.paho.client.mqttv3.MqttConnectOptions
 import org.eclipse.paho.client.mqttv3.MqttMessage
@@ -17,8 +18,8 @@ import kotlin.math.sin
  * Запуск с аргументом: шлёт указанный WAV-файл (путь к .wav).
  */
 fun main(args: Array<String>) {
-    val prefix = "iot_bot_demo_7842"
-    val broker = "tcp://broker.hivemq.com:1883"
+    val prefix = AppConfig.topicPrefix
+    val broker = AppConfig.brokerUrl
 
     val (rate, pcm) = if (args.isNotEmpty()) {
         readWav(Path.of(args[0]))
@@ -31,7 +32,14 @@ fun main(args: Array<String>) {
 
     val client = MqttClient(broker, MqttClient.generateClientId(), MemoryPersistence())
     try {
-        client.connect(MqttConnectOptions().apply { isCleanSession = true })
+        client.connect(MqttConnectOptions().apply {
+            isCleanSession = true
+            AppConfig.mqttUser?.let { userName = it }
+            AppConfig.mqttPassword?.let { password = it.toCharArray() }
+            if (broker.startsWith("ssl://", ignoreCase = true)) {
+                socketFactory = javax.net.ssl.SSLSocketFactory.getDefault()
+            }
+        })
         println("📡 Симулятор подключился к брокеру")
 
         fun publish(topic: String, payload: ByteArray) {

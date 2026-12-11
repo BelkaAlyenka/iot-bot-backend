@@ -16,5 +16,6 @@ data class HealthResponse(
     val status: String,
     val mqttConnected: Boolean,
     val wsClients: Int,
-    val audioSessionActive: Boolean
+    val audioSessionActive: Boolean,
+    val authRequired: Boolean
 )

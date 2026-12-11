@@ -1,8 +1,10 @@
 package io.github.belkaalyenka
 
-import io.github.belkaalyenka.audio.AudioStorage
 import io.github.belkaalyenka.audio.AudioCollector
+import io.github.belkaalyenka.audio.AudioStorage
+import io.github.belkaalyenka.config.AppConfig
 import io.github.belkaalyenka.mqtt.MqttService
+import io.github.belkaalyenka.security.isAuthorized
 import io.github.belkaalyenka.ws.WebSocketHub
 import io.github.belkaalyenka.ws.event.LedStateEvent
 import io.ktor.http.*
@@ -12,6 +14,7 @@ import io.ktor.server.request.*
 import io.ktor.server.response.*
 import io.ktor.server.routing.*
 import io.ktor.server.websocket.*
+import io.ktor.websocket.*
 import kotlinx.coroutines.CancellationException
 import org.slf4j.LoggerFactory
 
@@ -28,12 +31,18 @@ fun Route.routes() {
                 status = if (mqtt) "OK" else "DEGRADED",
                 mqttConnected = mqtt,
                 wsClients = WebSocketHub.clientCount,
-                audioSessionActive = AudioCollector.isSessionActive()
+                audioSessionActive = AudioCollector.isSessionActive(),
+                authRequired = AppConfig.appToken != null
             )
         )
     }
 
     post("/api/led") {
+        if (!call.isAuthorized()) {
+            call.respond(HttpStatusCode.Unauthorized, ErrorResponse("Invalid or missing token"))
+            return@post
+        }
+
         try {
             val request = call.receive<LedRequest>()
             val normalizedState = request.state.lowercase()
@@ -58,6 +67,11 @@ fun Route.routes() {
     }
 
     get("/api/audio/latest") {
+        if (!call.isAuthorized()) {
+            call.respond(HttpStatusCode.Unauthorized, ErrorResponse("Invalid or missing token"))
+            return@get
+        }
+
         val saved = AudioStorage.latest
         if (saved == null) {
             call.respond(HttpStatusCode.NotFound, ErrorResponse("Пока нет ни одной записи"))
@@ -70,6 +84,11 @@ fun Route.routes() {
     }
 
     webSocket("/ws/status") {
+        if (!call.isAuthorized()) {
+            close(CloseReason(CloseReason.Codes.VIOLATED_POLICY, "Invalid or missing token"))
+            return@webSocket
+        }
+
         WebSocketHub.add(this)
 
         try {
@@ -84,5 +103,6 @@ fun Route.routes() {
         }
     }
 }
+
 
 
