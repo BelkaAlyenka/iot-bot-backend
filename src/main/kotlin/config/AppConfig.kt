@@ -15,7 +15,7 @@ object AppConfig {
     val host: String = env("HOST") ?: "0.0.0.0"
 
     // MQTT
-    val brokerUrl: String = System.getenv("MQTT_BROKER_URL") ?: "tcp://broker.hivemq.com:1883"
+    val brokerUrl: String = env("MQTT_BROKER_URL") ?: "tcp://broker.hivemq.com:1883"
     val topicPrefix: String = env("MQTT_TOPIC_PREFIX") ?: "iot_bot_demo_7842"
     val mqttUser: String? = env("MQTT_USER")
     val mqttPassword: String? = env("MQTT_PASSWORD")

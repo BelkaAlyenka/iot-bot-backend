@@ -69,10 +69,16 @@ object MqttService {
             isAutomaticReconnect = true
             connectionTimeout = CONNECTION_TIMEOUT_SEC
             keepAliveInterval = KEEP_ALIVE_INTERVAL_SEC
-            // Подключаем логин и пароль из AppConfig, если они заданы
+
             AppConfig.mqttUser?.let { userName = it }
             AppConfig.mqttPassword?.let { password = it.toCharArray() }
+
+            // Включаем TLS/SSL для защищённых соединений
+            if (BROKER_URL.startsWith("ssl://", ignoreCase = true)) {
+                socketFactory = javax.net.ssl.SSLSocketFactory.getDefault()
+            }
         }
+
 
         logger.info("🔌 Подключаемся к MQTT брокеру: $BROKER_URL")
         try {

@@ -1,0 +1,8 @@
+.git
+.gitignore
+.idea
+.gradle
+build
+audio
+*.log
+.env

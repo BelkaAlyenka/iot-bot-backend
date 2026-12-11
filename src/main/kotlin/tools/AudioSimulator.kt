@@ -32,7 +32,14 @@ fun main(args: Array<String>) {
 
     val client = MqttClient(broker, MqttClient.generateClientId(), MemoryPersistence())
     try {
-        client.connect(MqttConnectOptions().apply { isCleanSession = true })
+        client.connect(MqttConnectOptions().apply {
+            isCleanSession = true
+            AppConfig.mqttUser?.let { userName = it }
+            AppConfig.mqttPassword?.let { password = it.toCharArray() }
+            if (broker.startsWith("ssl://", ignoreCase = true)) {
+                socketFactory = javax.net.ssl.SSLSocketFactory.getDefault()
+            }
+        })
         println("📡 Симулятор подключился к брокеру")
 
         fun publish(topic: String, payload: ByteArray) {
