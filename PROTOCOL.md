@@ -65,6 +65,9 @@ JSON с дискриминатором "type":
 | GET /health | — | {status, mqttConnected, wsClients, audioSessionActive} | 200 (OK/DEGRADED) |
 | POST /api/led | {"state":"on"\|"off"} | LedResponse / ErrorResponse | 200 / 400 / 500 |
 | GET /api/audio/latest | — | WAV (Range поддерживается), Cache-Control: no-store | 200 / 404 |
+| POST /api/video/frame | CAM→сервер | JPEG ≤128 КБ, X-Device-Id, X-App-Token, ≥30 мс между кадрами | 204/400/401/413/429 |
+| GET /api/video/status | браузер | {viewers, framesReceived, lastFrameAgeMs, signal} | 200 |
+| /ws/video | сервер→браузер | бинарные JPEG, CONFLATED (старые кадры дропаются) | — |
 Семантика: 400 = вина клиента (битый JSON/значение), 500 = вина сервера (MQTT down).
 
 ## 9. Модель отказов
@@ -107,3 +110,17 @@ JWT для клиентов; cmd_id + ttl + dead-man switch для моторо�
 v0.1 (Слой 1): button/led ping-pong.
 v0.2 (Слой 2): WS-события, led/state ack, пульт.
 v0.3 (Слой 3): audio meta/data, лимиты сессии, complete-флаг, честный /health.
+
+## 15. Хостинг
+Статус: готовность к деплою выполнена (D1–D4), аренда VPS отложена.
+- Конфигурация через env (AppConfig), secrets не в коде.
+- Точка входа: io.github.belkaalyenka.MainKt, fatJar iot-backend.jar.
+- Пульт защищён общим токеном (APP_TOKEN); /health открыт.
+- Упаковка: Dockerfile (multi-stage), docker-compose.yml + Caddyfile — заготовки.
+  Текущий режим: сервер на ноутбуке, ESP через публичный брокер.
+  Демо с телефона: cloudflared tunnel --url http://localhost:8080 (пока ноут включён).
+
+Осознанные долги:
+- Доступность зависит от ноутбука (VPS — после готовности слоёв).
+- Публичный брокер без TLS/auth — переезд до Слоя 5/6.
+- Видео через облако не гоним: запись на TF, просмотр по LAN.

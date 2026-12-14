@@ -17,6 +17,7 @@ import io.ktor.server.websocket.*
 import io.ktor.websocket.*
 import kotlinx.coroutines.CancellationException
 import org.slf4j.LoggerFactory
+import io.github.belkaalyenka.video.videoRoutes
 
 private val logger = LoggerFactory.getLogger("Routes")
 
@@ -102,6 +103,7 @@ fun Route.routes() {
             WebSocketHub.remove(this)
         }
     }
+    videoRoutes()
 }
 
 

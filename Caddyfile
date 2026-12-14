@@ -1,0 +1,5 @@
+# Заменить на реальный домен при аренде VPS (например belka-iot.duckdns.org)
+YOUR_DOMAIN.duckdns.org {
+    encode gzip
+    reverse_proxy app:8080
+}

@@ -49,6 +49,12 @@
 </div>
 
 <div class="card">
+    <h3>📹 Видео</h3>
+    <div id="video-info">Нет сигнала</div>
+    <img id="video-img" style="width:100%; border-radius:8px; margin-top:10px; display:none;" alt="video">
+</div>
+
+<div class="card">
     <h3>Лог событий (Real-time)</h3>
     <ul id="events"></ul>
 </div>
@@ -172,7 +178,7 @@
                 body: JSON.stringify({ state: state })
             });
 
-            if (response.status === 401) {
+                        if (response.status === 401) {
                 getToken(true);
                 addLogItem('🔑 Неверный токен — введите заново', 'event-err');
                 return;
@@ -192,9 +198,42 @@
         }
     }
 
-    initAuth().then(connectWs);
+    let videoWs = null, lastVideoUrl = null, lastFrameTime = 0, framesCount = 0;
+
+    function connectVideo() {
+        const protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
+        const socket = new WebSocket(`${protocol}//${location.host}/ws/video?token=${encodeURIComponent(getToken())}`);
+        socket.binaryType = 'blob';
+        videoWs = socket;
+
+        socket.onmessage = (e) => {
+            const url = URL.createObjectURL(e.data);
+            const img = document.getElementById('video-img');
+            img.src = url;
+            img.style.display = 'block';
+            if (lastVideoUrl) URL.revokeObjectURL(lastVideoUrl);   // ← иначе утечка памяти
+            lastVideoUrl = url;
+            lastFrameTime = Date.now();
+            framesCount++;
+        };
+        socket.onclose = (e) => {
+            if (videoWs !== socket) return;
+            if (e.code === 1008) { getToken(true); setTimeout(connectVideo, 500); return; }
+            setTimeout(connectVideo, 3000);
+        };
+        socket.onerror = () => socket.close();
+    }
+
+    setInterval(() => {
+        const fresh = Date.now() - lastFrameTime < 3000;
+        document.getElementById('video-info').textContent =
+            fresh ? `🟢 Сигнал есть • кадров: ${framesCount}` : '⚪ Нет сигнала';
+    }, 1000);
+
+    initAuth().then(() => { connectWs(); connectVideo(); });
 </script>
 </body>
 </html>
+
 
 
