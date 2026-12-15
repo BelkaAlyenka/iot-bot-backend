@@ -26,6 +26,9 @@ object AppConfig {
     // Хранилище аудио (на VPS: /data/audio — примонтированный диск)
     val audioDir: String = env("AUDIO_DIR") ?: "audio"
 
+    // Видео
+    val videoSignalTimeoutMs: Long = env("VIDEO_SIGNAL_TIMEOUT_MS")?.toLongOrNull() ?: 3000L
+
     fun describe(): String =
         "port=$port host=$host broker=$brokerUrl prefix=$topicPrefix " +
                 "mqttAuth=${mqttUser != null && mqttPassword != null} " +
