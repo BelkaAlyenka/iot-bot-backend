@@ -54,7 +54,6 @@ data class ServerMessageEvent(
     val message: String
 ) : WsEvent()
 
-
 /**
  * Событие: сервер собрал и сохранил новую аудиозапись.
  * Пример JSON: {"type":"AUDIO_RECEIVED","fileName":"audio_1764...wav","durationSec":3.0,"sizeBytes":96000,"timestamp":...,"complete":true}
@@ -67,6 +66,35 @@ data class AudioReceivedEvent(
     val sizeBytes: Int,
     val timestamp: Long = System.currentTimeMillis(),
     val complete: Boolean = true
+) : WsEvent()
+
+/**
+ * Событие: телеметрия/статус видеокамеры (раз в 10 секунд).
+ * Пример JSON: {"type":"VIDEO_STATUS","device":"cam1","online":true,"recording":false,"freeMb":1024,"timestamp":1710000000}
+ */
+@Serializable
+@SerialName("VIDEO_STATUS")
+data class VideoStatusEvent(
+    val device: String,
+    val online: Boolean,
+    val recording: Boolean,
+    val freeMb: Int? = null,
+    val timestamp: Long = System.currentTimeMillis()
+) : WsEvent()
+
+/**
+ * Событие: старт или завершение записи видеофайла на камере.
+ * Пример JSON: {"type":"RECORDING","device":"cam1","event":"stopped","fileName":"rec_1.mp4","durationSec":5.0,"sizeBytes":240000,"timestamp":1710000000}
+ */
+@Serializable
+@SerialName("RECORDING")
+data class RecordingEvent(
+    val device: String,
+    val event: String, // "started" или "stopped"
+    val fileName: String? = null,
+    val durationSec: Double? = null,
+    val sizeBytes: Long? = null,
+    val timestamp: Long = System.currentTimeMillis()
 ) : WsEvent()
 
 /**

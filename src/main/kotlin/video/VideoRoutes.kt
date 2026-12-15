@@ -1,22 +1,26 @@
 package io.github.belkaalyenka.video
 
 import io.github.belkaalyenka.ErrorResponse
+import io.github.belkaalyenka.mqtt.MqttService
 import io.github.belkaalyenka.security.isAuthorized
 import io.ktor.http.*
+import io.ktor.server.plugins.ContentTransformationException
 import io.ktor.server.request.*
 import io.ktor.server.response.*
 import io.ktor.server.routing.*
 import io.ktor.server.websocket.*
 import io.ktor.websocket.*
-import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
+import org.eclipse.paho.client.mqttv3.MqttException
 import org.slf4j.LoggerFactory
 
 private val logger = LoggerFactory.getLogger("VideoRoutes")
 
 private const val MAX_FRAME_BYTES = 128 * 1024      // 128 КБ на кадр
 private const val MIN_INTERVAL_MS = 30L             // потолок ~33 fps
+private const val MAX_FPS = 30                      // максимальный FPS для команды камере
 
 @Serializable
 data class VideoStatusResponse(
@@ -24,6 +28,12 @@ data class VideoStatusResponse(
     val framesReceived: Long,
     val lastFrameAgeMs: Long?,
     val signal: Boolean
+)
+
+@Serializable
+data class VideoCommandRequest(
+    val cmd: String,
+    val fps: Int? = null
 )
 
 fun Route.videoRoutes() {
@@ -86,6 +96,43 @@ fun Route.videoRoutes() {
             logger.debug("📹 WS закрыт: ${e.message}")
         } finally {
             VideoHub.unsubscribe(channel)
+        }
+    }
+
+    // Отправка команды камере через MQTT
+    post("/api/video/command") {
+        if (!call.isAuthorized()) {
+            call.respond(HttpStatusCode.Unauthorized, ErrorResponse("Invalid or missing token"))
+            return@post
+        }
+
+        val req = try {
+            call.receive<VideoCommandRequest>()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: ContentTransformationException) {
+            call.respond(HttpStatusCode.BadRequest, ErrorResponse("Некорректное тело запроса"))
+            return@post
+        }
+
+        val allowed = setOf("stream_start", "stream_stop", "record_start", "record_stop")
+        if (req.cmd !in allowed) {
+            call.respond(HttpStatusCode.BadRequest, ErrorResponse("Неизвестная команда: ${req.cmd}"))
+            return@post
+        }
+
+        if (req.fps != null && req.fps !in 1..MAX_FPS) {
+            call.respond(HttpStatusCode.BadRequest, ErrorResponse("FPS должен быть от 1 до $MAX_FPS"))
+            return@post
+        }
+
+        try {
+            MqttService.publishVideoCommand(req.cmd, req.fps)
+            call.respond(HttpStatusCode.OK, mapOf("status" to "sent", "cmd" to req.cmd))
+        } catch (e: IllegalStateException) {
+            call.respond(HttpStatusCode.ServiceUnavailable, ErrorResponse(e.message ?: "MQTT недоступен"))
+        } catch (e: MqttException) {
+            call.respond(HttpStatusCode.ServiceUnavailable, ErrorResponse("Брокер недоступен: ${e.message}"))
         }
     }
 }

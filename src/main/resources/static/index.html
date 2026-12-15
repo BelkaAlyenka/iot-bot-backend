@@ -11,12 +11,14 @@
         #status { text-align: center; font-weight: bold; padding: 10px; border-radius: 8px; }
         .connected { background: #d4edda; color: #155724; }
         .disconnected { background: #f8d7da; color: #721c24; }
-        .btn-group { display: flex; gap: 10px; }
+        .btn-group { display: flex; gap: 10px; flex-wrap: wrap; }
         button { flex: 1; padding: 15px; font-size: 18px; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; transition: transform 0.1s, opacity 0.2s; }
         button:active { transform: scale(0.98); }
         button:disabled { opacity: 0.6; cursor: not-allowed; }
         .btn-on { background: #28a745; color: white; }
         .btn-off { background: #dc3545; color: white; }
+        .btn-video { background: #e9ecef; color: #212529; font-size: 15px; padding: 12px 8px; }
+        .btn-video:hover { background: #dee2e6; }
         #events { list-style: none; padding: 0; margin: 0; max-height: 300px; overflow-y: auto; }
         #events li { padding: 10px; border-bottom: 1px solid #eee; animation: fadeIn 0.3s; display: flex; justify-content: space-between; align-items: center; }
         .time { font-size: 12px; color: #666; margin-left: 10px; white-space: nowrap; }
@@ -52,6 +54,13 @@
     <h3>📹 Видео</h3>
     <div id="video-info">Нет сигнала</div>
     <img id="video-img" style="width:100%; border-radius:8px; margin-top:10px; display:none;" alt="video">
+    <div id="cam-status" style="margin-top:8px;">Камера: неизвестно</div>
+    <div class="btn-group" style="margin-top:10px;">
+        <button class="btn-video" onclick="sendVideoCommand('stream_start')">▶ Стрим</button>
+        <button class="btn-video" onclick="sendVideoCommand('stream_stop')">⏸ Стоп</button>
+        <button class="btn-video" onclick="sendVideoCommand('record_start')">⏺ Запись</button>
+        <button class="btn-video" onclick="sendVideoCommand('record_stop')">⏹ Стоп записи</button>
+    </div>
 </div>
 
 <div class="card">
@@ -63,7 +72,9 @@
     const statusEl = document.getElementById('status');
     const eventsList = document.getElementById('events');
     let ws = null;
+    let videoWs = null;
     let reconnectDelay = 1000;
+    let videoReconnectDelay = 1000;
     let authRequired = false;
 
     async function initAuth() {
@@ -112,27 +123,27 @@
         ws = socket;
 
         socket.onopen = () => {
-            reconnectDelay = 1000; // успех → сброс backoff
+            reconnectDelay = 1000;
             statusEl.textContent = '✅ Подключено к серверу';
             statusEl.className = 'connected';
         };
 
         socket.onclose = (e) => {
-            if (ws !== socket) return; // это старый сокет — не он владелец соединения
-            if (e.code === 1008) {                       // сервер отверг токен
+            if (ws !== socket) return;
+            if (e.code === 1008) {
                 statusEl.textContent = '🔑 Неверный токен';
                 statusEl.className = 'disconnected';
-                getToken(true);                          // спросить заново
+                getToken(true);
                 setTimeout(connectWs, 500);
                 return;
             }
             statusEl.textContent = `❌ Соединение потеряно. Переподключение через ${reconnectDelay / 1000}с...`;
             statusEl.className = 'disconnected';
             setTimeout(connectWs, reconnectDelay);
-            reconnectDelay = Math.min(reconnectDelay * 2, 15000); // backoff: 1→2→4→8→15с
+            reconnectDelay = Math.min(reconnectDelay * 2, 15000);
         };
 
-        socket.onerror = () => socket.close(); // закрываем СВОЙ сокет
+        socket.onerror = () => socket.close();
 
         socket.onmessage = (event) => {
             try {
@@ -151,9 +162,19 @@
                         `${data.fileName ?? 'audio.wav'} • ${duration} сек • ${data.sizeBytes ?? 0} байт`;
 
                     const player = document.getElementById('audio-player');
-                    // cache-buster: второй пояс после no-store — гарантированно свежий файл
                     player.src = '/api/audio/latest?t=' + ts + '&token=' + encodeURIComponent(getToken());
                     player.load();
+                } else if (data.type === 'VIDEO_STATUS') {
+                    document.getElementById('cam-status').textContent =
+                        `Камера ${data.device}: ${data.online ? '🟢 онлайн' : '🔴 офлайн'}` +
+                        (data.recording ? ' • ⏺ идёт запись' : '');
+                } else if (data.type === 'RECORDING') {
+                    addLogItem(
+                        data.event === 'started'
+                            ? `⏺ Запись начата (${data.device})`
+                            : `⏹ Запись сохранена: ${data.fileName ?? '?'} • ${(data.durationSec ?? 0).toFixed(1)} сек`,
+                        'event-audio', ts
+                    );
                 } else if (data.type === 'SERVER_MESSAGE') {
                     addLogItem(`ℹ️ [${data.level}] ${data.message}`, '', ts);
                 } else {
@@ -165,7 +186,44 @@
         };
     }
 
-    async function sendLed(state) {
+    function connectVideoWs() {
+        const protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
+        const socket = new WebSocket(
+            `${protocol}//${location.host}/ws/video?token=${encodeURIComponent(getToken())}`
+        );
+        socket.binaryType = 'blob';
+        videoWs = socket;
+
+        const videoImg = document.getElementById('video-img');
+        const videoInfo = document.getElementById('video-info');
+        let lastUrl = null;
+
+        socket.onopen = () => {
+            videoReconnectDelay = 1000;
+        };
+
+        socket.onmessage = (event) => {
+            if (event.data instanceof Blob) {
+                if (lastUrl) URL.revokeObjectURL(lastUrl);
+                lastUrl = URL.createObjectURL(event.data);
+                videoImg.src = lastUrl;
+                videoImg.style.display = 'block';
+                videoInfo.textContent = '🟢 Прямой эфир';
+            }
+        };
+
+        socket.onclose = (e) => {
+            if (videoWs !== socket) return;
+            videoInfo.textContent = 'Нет сигнала';
+            if (e.code === 1008) return;
+            setTimeout(connectVideoWs, videoReconnectDelay);
+            videoReconnectDelay = Math.min(videoReconnectDelay * 2, 15000);
+        };
+
+        socket.onerror = () => socket.close();
+    }
+
+        async function sendLed(state) {
         const btnOn = document.getElementById('btnOn');
         const btnOff = document.getElementById('btnOff');
         btnOn.disabled = true;
@@ -178,7 +236,7 @@
                 body: JSON.stringify({ state: state })
             });
 
-                        if (response.status === 401) {
+            if (response.status === 401) {
                 getToken(true);
                 addLogItem('🔑 Неверный токен — введите заново', 'event-err');
                 return;
@@ -198,42 +256,31 @@
         }
     }
 
-    let videoWs = null, lastVideoUrl = null, lastFrameTime = 0, framesCount = 0;
-
-    function connectVideo() {
-        const protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
-        const socket = new WebSocket(`${protocol}//${location.host}/ws/video?token=${encodeURIComponent(getToken())}`);
-        socket.binaryType = 'blob';
-        videoWs = socket;
-
-        socket.onmessage = (e) => {
-            const url = URL.createObjectURL(e.data);
-            const img = document.getElementById('video-img');
-            img.src = url;
-            img.style.display = 'block';
-            if (lastVideoUrl) URL.revokeObjectURL(lastVideoUrl);   // ← иначе утечка памяти
-            lastVideoUrl = url;
-            lastFrameTime = Date.now();
-            framesCount++;
-        };
-        socket.onclose = (e) => {
-            if (videoWs !== socket) return;
-            if (e.code === 1008) { getToken(true); setTimeout(connectVideo, 500); return; }
-            setTimeout(connectVideo, 3000);
-        };
-        socket.onerror = () => socket.close();
+    async function sendVideoCommand(cmd) {
+        try {
+            const r = await fetch('/api/video/command', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-App-Token': getToken() },
+                body: JSON.stringify({ cmd })
+            });
+            if (r.status === 401) {
+                getToken(true);
+                addLogItem('🔑 Неверный токен', 'event-err');
+                return;
+            }
+            if (!r.ok) {
+                const e = await r.json();
+                addLogItem(`⚠️ ${e.error || r.statusText}`, 'event-err');
+            }
+        } catch {
+            addLogItem('⚠️ Ошибка сети', 'event-err');
+        }
     }
 
-    setInterval(() => {
-        const fresh = Date.now() - lastFrameTime < 3000;
-        document.getElementById('video-info').textContent =
-            fresh ? `🟢 Сигнал есть • кадров: ${framesCount}` : '⚪ Нет сигнала';
-    }, 1000);
-
-    initAuth().then(() => { connectWs(); connectVideo(); });
+    initAuth().then(() => {
+        connectWs();
+        connectVideoWs();
+    });
 </script>
 </body>
 </html>
-
-
-

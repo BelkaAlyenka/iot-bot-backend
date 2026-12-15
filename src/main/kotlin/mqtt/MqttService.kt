@@ -5,6 +5,8 @@ import io.github.belkaalyenka.config.AppConfig
 import io.github.belkaalyenka.ws.WebSocketHub
 import io.github.belkaalyenka.ws.event.AudioReceivedEvent
 import io.github.belkaalyenka.ws.event.ButtonPressedEvent
+import io.github.belkaalyenka.ws.event.RecordingEvent
+import io.github.belkaalyenka.ws.event.VideoStatusEvent
 import kotlinx.coroutines.*
 import kotlinx.coroutines.channels.Channel
 import kotlinx.serialization.json.Json
@@ -12,9 +14,14 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.doubleOrNull
+import kotlinx.serialization.json.longOrNull
 import org.eclipse.paho.client.mqttv3.*
 import org.eclipse.paho.client.mqttv3.persist.MemoryPersistence
 import org.slf4j.LoggerFactory
+import kotlinx.serialization.json.put
 
 object MqttService {
 
@@ -29,6 +36,10 @@ object MqttService {
     private val TOPIC_BUTTON = "$TOPIC_PREFIX/button"
     private val TOPIC_AUDIO_META = "$TOPIC_PREFIX/audio/meta"
     private val TOPIC_AUDIO_DATA = "$TOPIC_PREFIX/audio/data"
+    private val TOPIC_VIDEO_CMD = "$TOPIC_PREFIX/video/cmd"
+    private val TOPIC_VIDEO_STATUS = "$TOPIC_PREFIX/video/status"
+    private val TOPIC_VIDEO_RECORDING = "$TOPIC_PREFIX/video/recording"
+
 
     private val clientId = MqttClient.generateClientId()
     private lateinit var client: MqttClient
@@ -155,6 +166,31 @@ object MqttService {
 
                 TOPIC_AUDIO_DATA -> AudioCollector.onData(payload)
 
+                TOPIC_VIDEO_STATUS -> {
+                    val json = Json.parseToJsonElement(String(payload, Charsets.UTF_8)).jsonObject
+                    WebSocketHub.broadcast(
+                        VideoStatusEvent(
+                            device = json["device"]?.jsonPrimitive?.contentOrNull ?: "cam?",
+                            online = json["online"]?.jsonPrimitive?.booleanOrNull ?: true,
+                            recording = json["recording"]?.jsonPrimitive?.booleanOrNull ?: false,
+                            freeMb = json["freeMb"]?.jsonPrimitive?.intOrNull
+                        )
+                    )
+                }
+
+                TOPIC_VIDEO_RECORDING -> {
+                    val json = Json.parseToJsonElement(String(payload, Charsets.UTF_8)).jsonObject
+                    val event = RecordingEvent(
+                        device = json["device"]?.jsonPrimitive?.contentOrNull ?: "cam?",
+                        event = json["event"]?.jsonPrimitive?.contentOrNull ?: "unknown",
+                        fileName = json["fileName"]?.jsonPrimitive?.contentOrNull,
+                        durationSec = json["durationSec"]?.jsonPrimitive?.doubleOrNull,
+                        sizeBytes = json["sizeBytes"]?.jsonPrimitive?.longOrNull
+                    )
+                    logger.info("🎬 Запись ${event.event}: ${event.fileName ?: "-"}")
+                    WebSocketHub.broadcast(event)
+                }
+
                 else -> logger.debug("Неизвестный топик: $topic")
             }
         } catch (e: Exception) {
@@ -167,6 +203,8 @@ object MqttService {
             client.subscribe(TOPIC_BUTTON, 1)
             client.subscribe(TOPIC_AUDIO_META, 1)
             client.subscribe(TOPIC_AUDIO_DATA, 1)
+            client.subscribe(TOPIC_VIDEO_STATUS, 1)
+            client.subscribe(TOPIC_VIDEO_RECORDING, 1)
             logger.info("📡 Подписались на: $TOPIC_BUTTON, $TOPIC_AUDIO_META, $TOPIC_AUDIO_DATA")
         } catch (e: MqttException) {
             logger.error("❌ Ошибка подписки: ${e.message}")
@@ -186,6 +224,20 @@ object MqttService {
 
         client.publish(TOPIC_LED, message)
         logger.info("📤 Отправлено в топик $TOPIC_LED (QoS=1): $jsonPayload")
+    }
+
+    suspend fun publishVideoCommand(cmd: String, fps: Int? = null) {
+        withContext(Dispatchers.IO) {
+            if (!::client.isInitialized || !client.isConnected) {
+                throw IllegalStateException("MQTT не подключен")
+            }
+            val payload = buildJsonObject {
+                put("cmd", cmd)
+                fps?.let { put("fps", it) }
+            }.toString()
+            client.publish(TOPIC_VIDEO_CMD, MqttMessage(payload.toByteArray()).apply { qos = 1 })
+            logger.info("📤 Команда камере: $payload")
+        }
     }
 
     fun stop() {

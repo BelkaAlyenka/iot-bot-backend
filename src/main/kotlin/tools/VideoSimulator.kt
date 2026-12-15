@@ -1,6 +1,7 @@
 package io.github.belkaalyenka.tools
 
 import io.github.belkaalyenka.config.AppConfig
+import org.eclipse.paho.client.mqttv3.MqttClient
 import java.awt.Color
 import java.awt.image.BufferedImage
 import java.io.ByteArrayOutputStream
@@ -10,26 +11,67 @@ import java.net.http.HttpRequest
 import java.net.http.HttpResponse
 import javax.imageio.ImageIO
 import kotlin.math.sin
+import org.eclipse.paho.client.mqttv3.*
+import org.eclipse.paho.client.mqttv3.persist.MemoryPersistence
+
+@Volatile private var streaming = true
+@Volatile private var recording = false
 
 fun main(args: Array<String>) {
     val url = args.getOrElse(0) { "http://localhost:8080/api/video/frame" }
     val token = AppConfig.appToken ?: ""
+    val prefix = AppConfig.topicPrefix
     val fps = 6
-    val client = HttpClient.newHttpClient()
-    var i = 0
+    val http = HttpClient.newHttpClient()
 
-    println("📹 Симулятор камеры → $url (${fps} fps). Ctrl+C для остановки.")
+    val mqtt = MqttClient(AppConfig.brokerUrl, MqttClient.generateClientId(), MemoryPersistence())
+    mqtt.connect(MqttConnectOptions().apply {
+        isCleanSession = true
+        AppConfig.mqttUser?.let { userName = it }
+        AppConfig.mqttPassword?.let { password = it.toCharArray() }
+        if (AppConfig.brokerUrl.startsWith("ssl://")) socketFactory = javax.net.ssl.SSLSocketFactory.getDefault()
+    })
+
+    fun pub(topic: String, payload: String) =
+        mqtt.publish(topic, MqttMessage(payload.toByteArray()).apply { qos = 1 })
+
+    mqtt.subscribe("$prefix/video/cmd", 1) { _, msg ->
+        val cmd = String(msg.payload).substringAfter("\"cmd\":\"").substringBefore("\"")
+        println("📥 Команда: $cmd")
+        when (cmd) {
+            "stream_start" -> streaming = true
+            "stream_stop" -> streaming = false
+            "record_start" -> {
+                recording = true
+                pub("$prefix/video/recording", """{"device":"sim-cam","event":"started"}""")
+            }
+            "record_stop" -> {
+                recording = false
+                pub("$prefix/video/recording",
+                    """{"device":"sim-cam","event":"stopped","fileName":"clip_001.mjpeg","durationSec":5.0,"sizeBytes":240000}""")
+            }
+        }
+    }
+
+    var i = 0
+    var lastStatus = 0L
+    println("📹 Симулятор камеры запущен. Ctrl+C для остановки.")
     while (true) {
-        val jpeg = renderFrame(320, 240, i)
-        val request = HttpRequest.newBuilder(URI.create(url))
-            .header("Content-Type", "image/jpeg")
-            .header("X-App-Token", token)
-            .header("X-Device-Id", "sim-cam")
-            .POST(HttpRequest.BodyPublishers.ofByteArray(jpeg))
-            .build()
-        val response = client.send(request, HttpResponse.BodyHandlers.discarding())
-        if (response.statusCode() != 204) println("⚠️ Ответ: ${response.statusCode()}")
-        i++
+        if (System.currentTimeMillis() - lastStatus > 10_000) {
+            pub("$prefix/video/status",
+                """{"device":"sim-cam","online":true,"recording":$recording,"freeMb":1024}""")
+            lastStatus = System.currentTimeMillis()
+        }
+        if (streaming) {
+            val req = HttpRequest.newBuilder(URI.create(url))
+                .header("Content-Type", "image/jpeg")
+                .header("X-App-Token", token)
+                .header("X-Device-Id", "sim-cam")
+                .POST(HttpRequest.BodyPublishers.ofByteArray(renderFrame(320, 240, i)))
+                .build()
+            http.send(req, HttpResponse.BodyHandlers.discarding())
+            i++
+        }
         Thread.sleep(1000L / fps)
     }
 }
