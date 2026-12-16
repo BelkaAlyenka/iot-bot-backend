@@ -15,6 +15,8 @@ data class Alarm(
 
 object AlarmRegistry {
 
+    private const val MAX_ALARMS = 500
+
     private val logger = LoggerFactory.getLogger(AlarmRegistry::class.java)
     private val alarms = ConcurrentHashMap<String, Alarm>()
 
@@ -24,6 +26,9 @@ object AlarmRegistry {
         if (previous != null) {
             logger.warn("⚠️ Дубль тревоги ${alarm.alarmId} от ${alarm.device} — игнорируем")
             return false
+        }
+        if (alarms.size > MAX_ALARMS) {
+            alarms.values.minByOrNull { it.receivedAt }?.let { alarms.remove(it.alarmId) }
         }
         logger.warn("🚨 ТРЕВОГА от ${alarm.device} (id=${alarm.alarmId}, батарея=${alarm.battery ?: "?"}%)")
         return true

@@ -73,6 +73,11 @@
     <ul id="events"></ul>
 </div>
 
+<div class="card">
+    <h3>📡 Устройства</h3>
+    <div id="devices">Пока нет данных</div>
+</div>
+
 <script>
     const statusEl = document.getElementById('status');
     const eventsList = document.getElementById('events');
@@ -136,6 +141,27 @@
         } catch { /* сервер недоступен — не мешаем загрузке */ }
     }
 
+    function renderDevices(list) {
+        const el = document.getElementById('devices');
+        el.innerHTML = '';
+        if (!list.length) { el.textContent = 'Пока нет данных'; return; }
+        list.forEach(d => {
+            const row = document.createElement('div');
+            row.textContent = `${d.online ? '🟢' : '🔴'} ${d.device}` +
+                (d.battery != null ? ` • 🔋${d.battery}%` : '') +
+                ` • ${new Date(d.lastSeenAt).toLocaleTimeString()}`;
+            el.appendChild(row);
+        });
+    }
+
+    async function refreshDevices() {
+        try {
+            const list = await fetch('/api/devices', { headers: { 'X-App-Token': getToken() } })
+                .then(r => r.ok ? r.json() : []);
+            renderDevices(list);
+        } catch { /* сервер недоступен */ }
+    }
+
     function connectWs() {
         const protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
         const socket = new WebSocket(
@@ -176,6 +202,9 @@
                 } else if (data.type === 'ALARM') {
                     showAlarm(data);
                     addLogItem(`🚨 ТРЕВОГА от ${data.device}`, 'event-err', ts);
+                } else if (data.type === 'DEVICE_STATUS') {
+                    addLogItem(`${data.online ? '🟢' : '🔴'} ${data.device} ${data.online ? 'онлайн' : 'офлайн'}`, '', ts);
+                    refreshDevices();
                 } else if (data.type === 'LED_STATE') {
                     addLogItem(`💡 Подтверждение LED: ${(data.state ?? '?').toUpperCase()}`, 'event-led', ts);
                 } else if (data.type === 'AUDIO_RECEIVED') {
@@ -305,6 +334,7 @@
         connectWs();
         connectVideo();
         restoreAlarms();
+        refreshDevices();
     });
 </script>
 </body>

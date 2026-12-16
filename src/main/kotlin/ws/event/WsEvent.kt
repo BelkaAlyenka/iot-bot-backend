@@ -106,6 +106,15 @@ data class AlarmEvent(
     val timestamp: Long = System.currentTimeMillis()
 ) : WsEvent()
 
+@Serializable
+@SerialName("DEVICE_STATUS")
+data class DeviceStatusEvent(
+    val device: String,
+    val online: Boolean,
+    val battery: Int? = null,
+    val lastSeenAt: Long,
+    val timestamp: Long = System.currentTimeMillis()
+) : WsEvent()
 /**
  * Единый JSON-форматтер.
  */

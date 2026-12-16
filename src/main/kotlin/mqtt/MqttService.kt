@@ -4,10 +4,13 @@ import io.github.belkaalyenka.alarm.Alarm
 import io.github.belkaalyenka.alarm.AlarmRegistry
 import io.github.belkaalyenka.audio.AudioCollector
 import io.github.belkaalyenka.config.AppConfig
+import io.github.belkaalyenka.device.DeviceRegistry
+import io.github.belkaalyenka.device.DeviceStatus
 import io.github.belkaalyenka.ws.WebSocketHub
 import io.github.belkaalyenka.ws.event.AlarmEvent
 import io.github.belkaalyenka.ws.event.AudioReceivedEvent
 import io.github.belkaalyenka.ws.event.ButtonPressedEvent
+import io.github.belkaalyenka.ws.event.DeviceStatusEvent
 import io.github.belkaalyenka.ws.event.RecordingEvent
 import io.github.belkaalyenka.ws.event.VideoStatusEvent
 import kotlinx.coroutines.*
@@ -43,9 +46,10 @@ object MqttService {
     private val TOPIC_VIDEO_STATUS = "$TOPIC_PREFIX/video/status"
     private val TOPIC_VIDEO_RECORDING = "$TOPIC_PREFIX/video/recording"
     private val TOPIC_ALARM = "$TOPIC_PREFIX/alarm"
+    private val TOPIC_STATUS = "$TOPIC_PREFIX/status"
 
 
-    private val clientId = MqttClient.generateClientId()
+    private val clientId = AppConfig.mqttClientId
     private lateinit var client: MqttClient
 
     private val eventChannel = Channel<Pair<String, ByteArray>>(Channel.UNLIMITED)
@@ -80,7 +84,7 @@ object MqttService {
         })
 
         val options = MqttConnectOptions().apply {
-            isCleanSession = true
+            isCleanSession = AppConfig.mqttCleanSession
             isAutomaticReconnect = true
             connectionTimeout = CONNECTION_TIMEOUT_SEC
             keepAliveInterval = KEEP_ALIVE_INTERVAL_SEC
@@ -123,6 +127,9 @@ object MqttService {
             while (isActive) {
                 delay(5_000)
                 AudioCollector.sweepStale()
+                DeviceRegistry.sweepOffline().forEach {
+                    WebSocketHub.broadcast(DeviceStatusEvent(it.device, false, it.battery, it.lastSeenAt))
+                }
             }
         }
     }
@@ -212,6 +219,26 @@ object MqttService {
                     }
                 }
 
+                TOPIC_STATUS -> {
+                    val json = Json.parseToJsonElement(String(payload, Charsets.UTF_8)).jsonObject
+                    val status = DeviceStatus(
+                        device = json["device"]?.jsonPrimitive?.contentOrNull ?: "unknown",
+                        online = json["online"]?.jsonPrimitive?.booleanOrNull ?: true,
+                        battery = json["battery"]?.jsonPrimitive?.intOrNull,
+                        lastSeenAt = System.currentTimeMillis()
+                    )
+                    if (DeviceRegistry.update(status)) {
+                        WebSocketHub.broadcast(
+                            DeviceStatusEvent(
+                                status.device,
+                                status.online,
+                                status.battery,
+                                status.lastSeenAt
+                            )
+                        )
+                    }
+                }
+
                 else -> logger.debug("Неизвестный топик: $topic")
             }
         } catch (e: Exception) {
@@ -227,6 +254,7 @@ object MqttService {
             client.subscribe(TOPIC_VIDEO_STATUS, 1)
             client.subscribe(TOPIC_VIDEO_RECORDING, 1)
             client.subscribe(TOPIC_ALARM, 1)
+            client.subscribe(TOPIC_STATUS, 1)
             logger.info("📡 Подписались на: $TOPIC_BUTTON, $TOPIC_AUDIO_META, $TOPIC_AUDIO_DATA")
         } catch (e: MqttException) {
             logger.error("❌ Ошибка подписки: ${e.message}")
