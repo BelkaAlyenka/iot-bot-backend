@@ -36,6 +36,11 @@
     <div id="status" class="disconnected">Подключение...</div>
 </div>
 
+<div class="card" id="alarm-card" style="display:none; border:2px solid #dc3545; background:#fff5f5;">
+    <h3 style="color:#dc3545; margin-top:0;">🚨 ТРЕВОГА</h3>
+    <div id="alarm-info"></div>
+</div>
+
 <div class="card">
     <h3>Управление LED (ESP32)</h3>
     <div class="btn-group">
@@ -115,6 +120,22 @@
         }
     }
 
+    function showAlarm(a) {
+        document.getElementById('alarm-card').style.display = 'block';
+        document.getElementById('alarm-info').textContent =
+            `Устройство: ${a.device} • ${new Date(a.receivedAt ?? a.timestamp).toLocaleTimeString()}` +
+            (a.battery != null ? ` • батарея ${a.battery}%` : '');
+    }
+
+    async function restoreAlarms() {
+        try {
+            const list = await fetch('/api/alarms/active', {
+                headers: { 'X-App-Token': getToken() }
+            }).then(r => r.ok ? r.json() : []);
+            if (list.length) showAlarm(list[0]);
+        } catch { /* сервер недоступен — не мешаем загрузке */ }
+    }
+
     function connectWs() {
         const protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
         const socket = new WebSocket(
@@ -152,6 +173,9 @@
 
                 if (data.type === 'BUTTON_PRESSED') {
                     addLogItem(`🔘 Кнопка нажата (Устройство: ${data.device})`, 'event-btn', ts);
+                } else if (data.type === 'ALARM') {
+                    showAlarm(data);
+                    addLogItem(`🚨 ТРЕВОГА от ${data.device}`, 'event-err', ts);
                 } else if (data.type === 'LED_STATE') {
                     addLogItem(`💡 Подтверждение LED: ${(data.state ?? '?').toUpperCase()}`, 'event-led', ts);
                 } else if (data.type === 'AUDIO_RECEIVED') {
@@ -186,7 +210,7 @@
         };
     }
 
-    function connectVideoWs() {
+    function connectVideo() {
         const protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
         const socket = new WebSocket(
             `${protocol}//${location.host}/ws/video?token=${encodeURIComponent(getToken())}`
@@ -216,14 +240,14 @@
             if (videoWs !== socket) return;
             videoInfo.textContent = 'Нет сигнала';
             if (e.code === 1008) return;
-            setTimeout(connectVideoWs, videoReconnectDelay);
+            setTimeout(connectVideo, videoReconnectDelay);
             videoReconnectDelay = Math.min(videoReconnectDelay * 2, 15000);
         };
 
         socket.onerror = () => socket.close();
     }
 
-        async function sendLed(state) {
+    async function sendLed(state) {
         const btnOn = document.getElementById('btnOn');
         const btnOff = document.getElementById('btnOff');
         btnOn.disabled = true;
@@ -279,7 +303,8 @@
 
     initAuth().then(() => {
         connectWs();
-        connectVideoWs();
+        connectVideo();
+        restoreAlarms();
     });
 </script>
 </body>

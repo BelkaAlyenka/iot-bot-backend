@@ -1,8 +1,11 @@
 package io.github.belkaalyenka.mqtt
 
+import io.github.belkaalyenka.alarm.Alarm
+import io.github.belkaalyenka.alarm.AlarmRegistry
 import io.github.belkaalyenka.audio.AudioCollector
 import io.github.belkaalyenka.config.AppConfig
 import io.github.belkaalyenka.ws.WebSocketHub
+import io.github.belkaalyenka.ws.event.AlarmEvent
 import io.github.belkaalyenka.ws.event.AudioReceivedEvent
 import io.github.belkaalyenka.ws.event.ButtonPressedEvent
 import io.github.belkaalyenka.ws.event.RecordingEvent
@@ -39,6 +42,7 @@ object MqttService {
     private val TOPIC_VIDEO_CMD = "$TOPIC_PREFIX/video/cmd"
     private val TOPIC_VIDEO_STATUS = "$TOPIC_PREFIX/video/status"
     private val TOPIC_VIDEO_RECORDING = "$TOPIC_PREFIX/video/recording"
+    private val TOPIC_ALARM = "$TOPIC_PREFIX/alarm"
 
 
     private val clientId = MqttClient.generateClientId()
@@ -191,6 +195,23 @@ object MqttService {
                     WebSocketHub.broadcast(event)
                 }
 
+                TOPIC_ALARM -> {
+                    val json = Json.parseToJsonElement(String(payload, Charsets.UTF_8)).jsonObject
+                    val id = json["alarmId"]?.jsonPrimitive?.contentOrNull
+                    if (id == null) logger.warn("⚠️ Тревога без alarmId — дедупликация невозможна")
+
+                    val alarm = Alarm(
+                        alarmId = id ?: "noid-${System.currentTimeMillis()}",
+                        device = json["device"]?.jsonPrimitive?.contentOrNull ?: "bracelet?",
+                        battery = json["battery"]?.jsonPrimitive?.intOrNull,
+                        receivedAt = System.currentTimeMillis(),
+                        state = "received"
+                    )
+                    if (AlarmRegistry.register(alarm)) {
+                        WebSocketHub.broadcast(AlarmEvent(alarm.alarmId, alarm.device, alarm.battery, alarm.receivedAt))
+                    }
+                }
+
                 else -> logger.debug("Неизвестный топик: $topic")
             }
         } catch (e: Exception) {
@@ -205,6 +226,7 @@ object MqttService {
             client.subscribe(TOPIC_AUDIO_DATA, 1)
             client.subscribe(TOPIC_VIDEO_STATUS, 1)
             client.subscribe(TOPIC_VIDEO_RECORDING, 1)
+            client.subscribe(TOPIC_ALARM, 1)
             logger.info("📡 Подписались на: $TOPIC_BUTTON, $TOPIC_AUDIO_META, $TOPIC_AUDIO_DATA")
         } catch (e: MqttException) {
             logger.error("❌ Ошибка подписки: ${e.message}")
