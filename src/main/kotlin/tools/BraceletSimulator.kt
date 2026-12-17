@@ -32,6 +32,13 @@ fun main() {
     )
     pubStatus(true)
 
+    client.subscribe("$prefix/alarm/ack", 1) { _, msg ->
+        val text = String(msg.payload)
+        val state = text.substringAfter("\"state\":\"").substringBefore("\"")
+        println(if (state == "accepted") "🟢 ПРИНЯТО оператором (RGB зелёный)"
+        else "🟡 Доставлено на сервер (RGB жёлтый)")
+    }
+
     val heartbeat = Thread {
         while (!Thread.currentThread().isInterrupted) {
             Thread.sleep(10_000)

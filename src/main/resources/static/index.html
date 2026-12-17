@@ -37,8 +37,9 @@
 </div>
 
 <div class="card" id="alarm-card" style="display:none; border:2px solid #dc3545; background:#fff5f5;">
-    <h3 style="color:#dc3545; margin-top:0;">🚨 ТРЕВОГА</h3>
+    <h3 id="alarm-title" style="color:#dc3545; margin-top:0;">🚨 ТРЕВОГА</h3>
     <div id="alarm-info"></div>
+    <button id="alarm-accept-btn" class="btn-on" style="margin-top:10px;" onclick="acceptAlarm()">✅ Принято</button>
 </div>
 
 <div class="card">
@@ -125,11 +126,43 @@
         }
     }
 
+    let currentAlarmId = null;
+
     function showAlarm(a) {
-        document.getElementById('alarm-card').style.display = 'block';
+        currentAlarmId = a.alarmId;
+        const card = document.getElementById('alarm-card');
+        card.style.display = 'block';
+        card.style.borderColor = '#dc3545';
+        card.style.background = '#fff5f5';
+        document.getElementById('alarm-title').textContent = '🚨 ТРЕВОГА';
         document.getElementById('alarm-info').textContent =
             `Устройство: ${a.device} • ${new Date(a.receivedAt ?? a.timestamp).toLocaleTimeString()}` +
             (a.battery != null ? ` • батарея ${a.battery}%` : '');
+        document.getElementById('alarm-accept-btn').style.display = 'inline-block';
+    }
+
+    function markAlarmAccepted(alarmId) {
+        if (alarmId !== currentAlarmId) return;
+        const card = document.getElementById('alarm-card');
+        card.style.borderColor = '#28a745';
+        card.style.background = '#f0fff4';
+        document.getElementById('alarm-title').textContent = '✅ ТРЕВОГА ПРИНЯТА';
+        document.getElementById('alarm-accept-btn').style.display = 'none';
+    }
+
+    async function acceptAlarm() {
+        if (!currentAlarmId) return;
+        const btn = document.getElementById('alarm-accept-btn');
+        btn.disabled = true;
+        try {
+            const r = await fetch(`/api/alarms/${encodeURIComponent(currentAlarmId)}/accept`, {
+                method: 'POST',
+                headers: { 'X-App-Token': getToken() }
+            });
+            if (r.status === 401) { getToken(true); addLogItem('🔑 Неверный токен', 'event-err'); return; }
+            if (!r.ok) { const e = await r.json(); addLogItem(`⚠️ ${e.error || r.statusText}`, 'event-err'); }
+        } catch { addLogItem('⚠️ Ошибка сети', 'event-err'); }
+        finally { btn.disabled = false; }
     }
 
     async function restoreAlarms() {
@@ -202,6 +235,14 @@
                 } else if (data.type === 'ALARM') {
                     showAlarm(data);
                     addLogItem(`🚨 ТРЕВОГА от ${data.device}`, 'event-err', ts);
+                } else if (data.type === 'ALARM_ACK') {
+                    if (data.state === 'accepted') {
+                        markAlarmAccepted(data.alarmId);
+                        addLogItem('✅ Тревога принята оператором', 'event-led', ts);
+                    }
+                } else if (data.type === 'ALARM_ESCALATION') {
+                    document.getElementById('alarm-title').textContent = '🚨 ТРЕВОГА БЕЗ ОТВЕТА';
+                    addLogItem(`🚨 Тревога без ответа ${data.waitingSec}с (${data.device})`, 'event-err', ts);
                 } else if (data.type === 'DEVICE_STATUS') {
                     addLogItem(`${data.online ? '🟢' : '🔴'} ${data.device} ${data.online ? 'онлайн' : 'офлайн'}`, '', ts);
                     refreshDevices();

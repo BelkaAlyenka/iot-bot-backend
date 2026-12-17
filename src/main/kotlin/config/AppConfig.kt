@@ -22,6 +22,9 @@ object AppConfig {
     val mqttClientId: String = env("MQTT_CLIENT_ID") ?: "iot-backend-1"
     val mqttCleanSession: Boolean = env("MQTT_CLEAN_SESSION")?.toBooleanStrictOrNull() ?: false
 
+    // Alarms & Timeouts
+    val alarmEscalationTimeoutMs: Long = env("ALARM_ESCALATION_TIMEOUT_MS")?.toLongOrNull() ?: 60_000L
+
     // Защита пульта (null = выключена, удобно локально)
     val appToken: String? = env("APP_TOKEN")
 
