@@ -12,6 +12,7 @@ import io.github.belkaalyenka.ws.WebSocketHub
 import io.github.belkaalyenka.ws.event.AlarmEscalationEvent
 import io.github.belkaalyenka.ws.event.AlarmEvent
 import io.github.belkaalyenka.ws.event.AudioReceivedEvent
+import io.github.belkaalyenka.ws.event.BotTelemetryEvent
 import io.github.belkaalyenka.ws.event.ButtonPressedEvent
 import io.github.belkaalyenka.ws.event.DeviceStatusEvent
 import io.github.belkaalyenka.ws.event.RecordingEvent
@@ -52,7 +53,7 @@ object MqttService {
     private val TOPIC_ALARM_ACK = "$TOPIC_PREFIX/alarm/ack"
     private val TOPIC_STATUS = "$TOPIC_PREFIX/status"
     private val TOPIC_BOT_CMD = "$TOPIC_PREFIX/bot/cmd"
-
+    private val TOPIC_BOT_TELEMETRY = "$TOPIC_PREFIX/bot/telemetry"
 
     private val clientId = AppConfig.mqttClientId
     private lateinit var client: MqttClient
@@ -102,7 +103,6 @@ object MqttService {
                 socketFactory = javax.net.ssl.SSLSocketFactory.getDefault()
             }
         }
-
 
         logger.info("🔌 Подключаемся к MQTT брокеру: $BROKER_URL")
         try {
@@ -256,6 +256,31 @@ object MqttService {
                     }
                 }
 
+                TOPIC_BOT_TELEMETRY -> {
+                    val json = Json.parseToJsonElement(String(payload, Charsets.UTF_8)).jsonObject
+                    val device = json["device"]?.jsonPrimitive?.contentOrNull ?: "bot?"
+                    val battery = json["battery"]?.jsonPrimitive?.intOrNull
+                    val moving = json["moving"]?.jsonPrimitive?.booleanOrNull ?: false
+                    val left = json["left"]?.jsonPrimitive?.intOrNull ?: 0
+                    val right = json["right"]?.jsonPrimitive?.intOrNull ?: 0
+
+                    val status = DeviceStatus(device, online = true, battery = battery, lastSeenAt = System.currentTimeMillis())
+                    if (DeviceRegistry.update(status)) {
+                        WebSocketHub.broadcast(DeviceStatusEvent(device, true, battery, status.lastSeenAt))
+                    }
+
+                    WebSocketHub.broadcast(
+                        BotTelemetryEvent(
+                            device,
+                            battery,
+                            moving,
+                            left,
+                            right,
+                            json["uptimeMs"]?.jsonPrimitive?.longOrNull
+                        )
+                    )
+                }
+
                 else -> logger.debug("Неизвестный топик: $topic")
             }
         } catch (e: Exception) {
@@ -272,6 +297,7 @@ object MqttService {
             client.subscribe(TOPIC_VIDEO_RECORDING, 1)
             client.subscribe(TOPIC_ALARM, 1)
             client.subscribe(TOPIC_STATUS, 1)
+            client.subscribe(TOPIC_BOT_TELEMETRY, 0)
             logger.info("📡 Подписались на: $TOPIC_BUTTON, $TOPIC_AUDIO_META, $TOPIC_AUDIO_DATA")
         } catch (e: MqttException) {
             logger.error("❌ Ошибка подписки: ${e.message}")
