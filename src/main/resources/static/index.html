@@ -36,6 +36,12 @@
     <div id="status" class="disconnected">Подключение...</div>
 </div>
 
+<div class="card" id="alarm-card" style="display:none; border:2px solid #dc3545; background:#fff5f5;">
+    <h3 id="alarm-title" style="color:#dc3545; margin-top:0;">🚨 ТРЕВОГА</h3>
+    <div id="alarm-info"></div>
+    <button id="alarm-accept-btn" class="btn-on" style="margin-top:10px;" onclick="acceptAlarm()">✅ Принято</button>
+</div>
+
 <div class="card">
     <h3>Управление LED (ESP32)</h3>
     <div class="btn-group">
@@ -66,6 +72,11 @@
 <div class="card">
     <h3>Лог событий (Real-time)</h3>
     <ul id="events"></ul>
+</div>
+
+<div class="card">
+    <h3>📡 Устройства</h3>
+    <div id="devices">Пока нет данных</div>
 </div>
 
 <script>
@@ -115,6 +126,75 @@
         }
     }
 
+    let currentAlarmId = null;
+
+    function showAlarm(a) {
+        currentAlarmId = a.alarmId;
+        const card = document.getElementById('alarm-card');
+        card.style.display = 'block';
+        card.style.borderColor = '#dc3545';
+        card.style.background = '#fff5f5';
+        document.getElementById('alarm-title').textContent = '🚨 ТРЕВОГА';
+        document.getElementById('alarm-info').textContent =
+            `Устройство: ${a.device} • ${new Date(a.receivedAt ?? a.timestamp).toLocaleTimeString()}` +
+            (a.battery != null ? ` • батарея ${a.battery}%` : '');
+        document.getElementById('alarm-accept-btn').style.display = 'inline-block';
+    }
+
+    function markAlarmAccepted(alarmId) {
+        if (alarmId !== currentAlarmId) return;
+        const card = document.getElementById('alarm-card');
+        card.style.borderColor = '#28a745';
+        card.style.background = '#f0fff4';
+        document.getElementById('alarm-title').textContent = '✅ ТРЕВОГА ПРИНЯТА';
+        document.getElementById('alarm-accept-btn').style.display = 'none';
+    }
+
+    async function acceptAlarm() {
+        if (!currentAlarmId) return;
+        const btn = document.getElementById('alarm-accept-btn');
+        btn.disabled = true;
+        try {
+            const r = await fetch(`/api/alarms/${encodeURIComponent(currentAlarmId)}/accept`, {
+                method: 'POST',
+                headers: { 'X-App-Token': getToken() }
+            });
+            if (r.status === 401) { getToken(true); addLogItem('🔑 Неверный токен', 'event-err'); return; }
+            if (!r.ok) { const e = await r.json(); addLogItem(`⚠️ ${e.error || r.statusText}`, 'event-err'); }
+        } catch { addLogItem('⚠️ Ошибка сети', 'event-err'); }
+        finally { btn.disabled = false; }
+    }
+
+    async function restoreAlarms() {
+        try {
+            const list = await fetch('/api/alarms/active', {
+                headers: { 'X-App-Token': getToken() }
+            }).then(r => r.ok ? r.json() : []);
+            if (list.length) showAlarm(list[0]);
+        } catch { /* сервер недоступен — не мешаем загрузке */ }
+    }
+
+    function renderDevices(list) {
+        const el = document.getElementById('devices');
+        el.innerHTML = '';
+        if (!list.length) { el.textContent = 'Пока нет данных'; return; }
+        list.forEach(d => {
+            const row = document.createElement('div');
+            row.textContent = `${d.online ? '🟢' : '🔴'} ${d.device}` +
+                (d.battery != null ? ` • 🔋${d.battery}%` : '') +
+                ` • ${new Date(d.lastSeenAt).toLocaleTimeString()}`;
+            el.appendChild(row);
+        });
+    }
+
+    async function refreshDevices() {
+        try {
+            const list = await fetch('/api/devices', { headers: { 'X-App-Token': getToken() } })
+                .then(r => r.ok ? r.json() : []);
+            renderDevices(list);
+        } catch { /* сервер недоступен */ }
+    }
+
     function connectWs() {
         const protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
         const socket = new WebSocket(
@@ -152,6 +232,20 @@
 
                 if (data.type === 'BUTTON_PRESSED') {
                     addLogItem(`🔘 Кнопка нажата (Устройство: ${data.device})`, 'event-btn', ts);
+                } else if (data.type === 'ALARM') {
+                    showAlarm(data);
+                    addLogItem(`🚨 ТРЕВОГА от ${data.device}`, 'event-err', ts);
+                } else if (data.type === 'ALARM_ACK') {
+                    if (data.state === 'accepted') {
+                        markAlarmAccepted(data.alarmId);
+                        addLogItem('✅ Тревога принята оператором', 'event-led', ts);
+                    }
+                } else if (data.type === 'ALARM_ESCALATION') {
+                    document.getElementById('alarm-title').textContent = '🚨 ТРЕВОГА БЕЗ ОТВЕТА';
+                    addLogItem(`🚨 Тревога без ответа ${data.waitingSec}с (${data.device})`, 'event-err', ts);
+                } else if (data.type === 'DEVICE_STATUS') {
+                    addLogItem(`${data.online ? '🟢' : '🔴'} ${data.device} ${data.online ? 'онлайн' : 'офлайн'}`, '', ts);
+                    refreshDevices();
                 } else if (data.type === 'LED_STATE') {
                     addLogItem(`💡 Подтверждение LED: ${(data.state ?? '?').toUpperCase()}`, 'event-led', ts);
                 } else if (data.type === 'AUDIO_RECEIVED') {
@@ -186,7 +280,7 @@
         };
     }
 
-    function connectVideoWs() {
+    function connectVideo() {
         const protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
         const socket = new WebSocket(
             `${protocol}//${location.host}/ws/video?token=${encodeURIComponent(getToken())}`
@@ -216,14 +310,14 @@
             if (videoWs !== socket) return;
             videoInfo.textContent = 'Нет сигнала';
             if (e.code === 1008) return;
-            setTimeout(connectVideoWs, videoReconnectDelay);
+            setTimeout(connectVideo, videoReconnectDelay);
             videoReconnectDelay = Math.min(videoReconnectDelay * 2, 15000);
         };
 
         socket.onerror = () => socket.close();
     }
 
-        async function sendLed(state) {
+    async function sendLed(state) {
         const btnOn = document.getElementById('btnOn');
         const btnOff = document.getElementById('btnOff');
         btnOn.disabled = true;
@@ -279,7 +373,9 @@
 
     initAuth().then(() => {
         connectWs();
-        connectVideoWs();
+        connectVideo();
+        restoreAlarms();
+        refreshDevices();
     });
 </script>
 </body>

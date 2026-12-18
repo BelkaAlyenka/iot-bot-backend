@@ -19,6 +19,11 @@ object AppConfig {
     val topicPrefix: String = env("MQTT_TOPIC_PREFIX") ?: "iot_bot_demo_7842"
     val mqttUser: String? = env("MQTT_USER")
     val mqttPassword: String? = env("MQTT_PASSWORD")
+    val mqttClientId: String = env("MQTT_CLIENT_ID") ?: "iot-backend-1"
+    val mqttCleanSession: Boolean = env("MQTT_CLEAN_SESSION")?.toBooleanStrictOrNull() ?: false
+
+    // Alarms & Timeouts
+    val alarmEscalationTimeoutMs: Long = env("ALARM_ESCALATION_TIMEOUT_MS")?.toLongOrNull() ?: 60_000L
 
     // Защита пульта (null = выключена, удобно локально)
     val appToken: String? = env("APP_TOKEN")
@@ -29,8 +34,14 @@ object AppConfig {
     // Видео
     val videoSignalTimeoutMs: Long = env("VIDEO_SIGNAL_TIMEOUT_MS")?.toLongOrNull() ?: 3000L
 
+    // Liveness (таймаут перехода браслета в офлайн)
+    val deviceOfflineTimeoutMs: Long = env("DEVICE_OFFLINE_TIMEOUT_MS")?.toLongOrNull() ?: 45_000L
+
     fun describe(): String =
         "port=$port host=$host broker=$brokerUrl prefix=$topicPrefix " +
+                "clientId=$mqttClientId cleanSession=$mqttCleanSession " +
                 "mqttAuth=${mqttUser != null && mqttPassword != null} " +
-                "tokenGuard=${appToken != null} audioDir=$audioDir"
+                "tokenGuard=${appToken != null} audioDir=$audioDir " +
+                "offlineTimeout=${deviceOfflineTimeoutMs}ms"
 }
+

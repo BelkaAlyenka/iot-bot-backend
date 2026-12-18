@@ -97,6 +97,41 @@ data class RecordingEvent(
     val timestamp: Long = System.currentTimeMillis()
 ) : WsEvent()
 
+@Serializable
+@SerialName("ALARM")
+data class AlarmEvent(
+    val alarmId: String,
+    val device: String,
+    val battery: Int? = null,
+    val timestamp: Long = System.currentTimeMillis()
+) : WsEvent()
+
+@Serializable
+@SerialName("DEVICE_STATUS")
+data class DeviceStatusEvent(
+    val device: String,
+    val online: Boolean,
+    val battery: Int? = null,
+    val lastSeenAt: Long,
+    val timestamp: Long = System.currentTimeMillis()
+) : WsEvent()
+
+@Serializable
+@SerialName("ALARM_ACK")
+data class AlarmAckEvent(
+    val alarmId: String,
+    val state: String,
+    val timestamp: Long = System.currentTimeMillis()
+) : WsEvent()
+
+@Serializable
+@SerialName("ALARM_ESCALATION")
+data class AlarmEscalationEvent(
+    val alarmId: String,
+    val device: String,
+    val waitingSec: Long,
+    val timestamp: Long = System.currentTimeMillis()
+) : WsEvent()
 /**
  * Единый JSON-форматтер.
  */

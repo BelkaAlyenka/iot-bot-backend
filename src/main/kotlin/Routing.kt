@@ -18,6 +18,8 @@ import io.ktor.websocket.*
 import kotlinx.coroutines.CancellationException
 import org.slf4j.LoggerFactory
 import io.github.belkaalyenka.video.videoRoutes
+import io.github.belkaalyenka.alarm.alarmRoutes
+import io.github.belkaalyenka.device.deviceRoutes
 
 private val logger = LoggerFactory.getLogger("Routes")
 
@@ -104,6 +106,8 @@ fun Route.routes() {
         }
     }
     videoRoutes()
+    alarmRoutes()
+    deviceRoutes()
 }
 
 

@@ -1,10 +1,18 @@
 package io.github.belkaalyenka.mqtt
 
+import io.github.belkaalyenka.alarm.Alarm
+import io.github.belkaalyenka.alarm.AlarmRegistry
+import io.github.belkaalyenka.alarm.STATE_RECEIVED
 import io.github.belkaalyenka.audio.AudioCollector
 import io.github.belkaalyenka.config.AppConfig
+import io.github.belkaalyenka.device.DeviceRegistry
+import io.github.belkaalyenka.device.DeviceStatus
 import io.github.belkaalyenka.ws.WebSocketHub
+import io.github.belkaalyenka.ws.event.AlarmEscalationEvent
+import io.github.belkaalyenka.ws.event.AlarmEvent
 import io.github.belkaalyenka.ws.event.AudioReceivedEvent
 import io.github.belkaalyenka.ws.event.ButtonPressedEvent
+import io.github.belkaalyenka.ws.event.DeviceStatusEvent
 import io.github.belkaalyenka.ws.event.RecordingEvent
 import io.github.belkaalyenka.ws.event.VideoStatusEvent
 import kotlinx.coroutines.*
@@ -39,9 +47,12 @@ object MqttService {
     private val TOPIC_VIDEO_CMD = "$TOPIC_PREFIX/video/cmd"
     private val TOPIC_VIDEO_STATUS = "$TOPIC_PREFIX/video/status"
     private val TOPIC_VIDEO_RECORDING = "$TOPIC_PREFIX/video/recording"
+    private val TOPIC_ALARM = "$TOPIC_PREFIX/alarm"
+    private val TOPIC_ALARM_ACK = "$TOPIC_PREFIX/alarm/ack"
+    private val TOPIC_STATUS = "$TOPIC_PREFIX/status"
 
 
-    private val clientId = MqttClient.generateClientId()
+    private val clientId = AppConfig.mqttClientId
     private lateinit var client: MqttClient
 
     private val eventChannel = Channel<Pair<String, ByteArray>>(Channel.UNLIMITED)
@@ -76,7 +87,7 @@ object MqttService {
         })
 
         val options = MqttConnectOptions().apply {
-            isCleanSession = true
+            isCleanSession = AppConfig.mqttCleanSession
             isAutomaticReconnect = true
             connectionTimeout = CONNECTION_TIMEOUT_SEC
             keepAliveInterval = KEEP_ALIVE_INTERVAL_SEC
@@ -119,9 +130,18 @@ object MqttService {
             while (isActive) {
                 delay(5_000)
                 AudioCollector.sweepStale()
+                DeviceRegistry.sweepOffline().forEach {
+                    WebSocketHub.broadcast(DeviceStatusEvent(it.device, false, it.battery, it.lastSeenAt))
+                }
+                AlarmRegistry.unattendedForEscalation(AppConfig.alarmEscalationTimeoutMs).forEach { alarm ->
+                    val waiting = (System.currentTimeMillis() - alarm.receivedAt) / 1000
+                    logger.warn("🚨 ЭСКАЛАЦИЯ: тревога ${alarm.alarmId} без ответа ${waiting}с")
+                    WebSocketHub.broadcast(AlarmEscalationEvent(alarm.alarmId, alarm.device, waiting))
+                }
             }
         }
     }
+
 
     private suspend fun handleMqttMessage(topic: String, payload: ByteArray) {
         try {
@@ -191,6 +211,49 @@ object MqttService {
                     WebSocketHub.broadcast(event)
                 }
 
+                TOPIC_ALARM -> {
+                    val json = Json.parseToJsonElement(String(payload, Charsets.UTF_8)).jsonObject
+                    val id = json["alarmId"]?.jsonPrimitive?.contentOrNull
+                    if (id == null) logger.warn("⚠️ Тревога без alarmId — дедупликация невозможна")
+
+                    val alarm = Alarm(
+                        alarmId = id ?: "noid-${System.currentTimeMillis()}",
+                        device = json["device"]?.jsonPrimitive?.contentOrNull ?: "bracelet?",
+                        battery = json["battery"]?.jsonPrimitive?.intOrNull,
+                        receivedAt = System.currentTimeMillis(),
+                        state = STATE_RECEIVED
+                    )
+                    if (AlarmRegistry.register(alarm)) {
+                        WebSocketHub.broadcast(AlarmEvent(alarm.alarmId, alarm.device, alarm.battery, alarm.receivedAt))
+                        try {
+                            publishAlarmAck(alarm.alarmId, STATE_RECEIVED)
+                        } catch (e: Exception) {
+                            logger.warn("⚠️ Не удалось отправить received-ack: ${e.message}")
+                        }
+                    }
+                }
+
+
+                TOPIC_STATUS -> {
+                    val json = Json.parseToJsonElement(String(payload, Charsets.UTF_8)).jsonObject
+                    val status = DeviceStatus(
+                        device = json["device"]?.jsonPrimitive?.contentOrNull ?: "unknown",
+                        online = json["online"]?.jsonPrimitive?.booleanOrNull ?: true,
+                        battery = json["battery"]?.jsonPrimitive?.intOrNull,
+                        lastSeenAt = System.currentTimeMillis()
+                    )
+                    if (DeviceRegistry.update(status)) {
+                        WebSocketHub.broadcast(
+                            DeviceStatusEvent(
+                                status.device,
+                                status.online,
+                                status.battery,
+                                status.lastSeenAt
+                            )
+                        )
+                    }
+                }
+
                 else -> logger.debug("Неизвестный топик: $topic")
             }
         } catch (e: Exception) {
@@ -205,6 +268,8 @@ object MqttService {
             client.subscribe(TOPIC_AUDIO_DATA, 1)
             client.subscribe(TOPIC_VIDEO_STATUS, 1)
             client.subscribe(TOPIC_VIDEO_RECORDING, 1)
+            client.subscribe(TOPIC_ALARM, 1)
+            client.subscribe(TOPIC_STATUS, 1)
             logger.info("📡 Подписались на: $TOPIC_BUTTON, $TOPIC_AUDIO_META, $TOPIC_AUDIO_DATA")
         } catch (e: MqttException) {
             logger.error("❌ Ошибка подписки: ${e.message}")
@@ -237,6 +302,20 @@ object MqttService {
             }.toString()
             client.publish(TOPIC_VIDEO_CMD, MqttMessage(payload.toByteArray()).apply { qos = 1 })
             logger.info("📤 Команда камере: $payload")
+        }
+    }
+
+    suspend fun publishAlarmAck(alarmId: String, state: String) {
+        withContext(Dispatchers.IO) {
+            if (!isConnected()) {
+                throw IllegalStateException("MQTT не подключен")
+            }
+            val payload = buildJsonObject {
+                put("alarmId", alarmId)
+                put("state", state)
+            }.toString()
+            client.publish(TOPIC_ALARM_ACK, MqttMessage(payload.toByteArray()).apply { qos = 1 })
+            logger.info("📤 Ack браслету: $payload")
         }
     }
 
