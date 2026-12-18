@@ -37,11 +37,15 @@ object AppConfig {
     // Liveness (таймаут перехода браслета в офлайн)
     val deviceOfflineTimeoutMs: Long = env("DEVICE_OFFLINE_TIMEOUT_MS")?.toLongOrNull() ?: 45_000L
 
+    // Бот (управление движением)
+    val botCmdTtlMs: Long = env("BOT_CMD_TTL_MS")?.toLongOrNull() ?: 400L
+    val botMaxSpeed: Int = env("BOT_MAX_SPEED")?.toIntOrNull() ?: 100
+
     fun describe(): String =
         "port=$port host=$host broker=$brokerUrl prefix=$topicPrefix " +
                 "clientId=$mqttClientId cleanSession=$mqttCleanSession " +
                 "mqttAuth=${mqttUser != null && mqttPassword != null} " +
                 "tokenGuard=${appToken != null} audioDir=$audioDir " +
-                "offlineTimeout=${deviceOfflineTimeoutMs}ms"
+                "offlineTimeout=${deviceOfflineTimeoutMs}ms " +
+                "botCmdTtl=${botCmdTtlMs}ms botMaxSpeed=$botMaxSpeed"
 }
-

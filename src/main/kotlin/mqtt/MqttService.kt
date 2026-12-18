@@ -4,6 +4,7 @@ import io.github.belkaalyenka.alarm.Alarm
 import io.github.belkaalyenka.alarm.AlarmRegistry
 import io.github.belkaalyenka.alarm.STATE_RECEIVED
 import io.github.belkaalyenka.audio.AudioCollector
+import io.github.belkaalyenka.bot.DriveCommand
 import io.github.belkaalyenka.config.AppConfig
 import io.github.belkaalyenka.device.DeviceRegistry
 import io.github.belkaalyenka.device.DeviceStatus
@@ -50,6 +51,7 @@ object MqttService {
     private val TOPIC_ALARM = "$TOPIC_PREFIX/alarm"
     private val TOPIC_ALARM_ACK = "$TOPIC_PREFIX/alarm/ack"
     private val TOPIC_STATUS = "$TOPIC_PREFIX/status"
+    private val TOPIC_BOT_CMD = "$TOPIC_PREFIX/bot/cmd"
 
 
     private val clientId = AppConfig.mqttClientId
@@ -316,6 +318,24 @@ object MqttService {
             }.toString()
             client.publish(TOPIC_ALARM_ACK, MqttMessage(payload.toByteArray()).apply { qos = 1 })
             logger.info("📤 Ack браслету: $payload")
+        }
+    }
+
+    suspend fun publishBotCommand(cmd: DriveCommand, stop: Boolean) {
+        withContext(Dispatchers.IO) {
+            if (!::client.isInitialized || !client.isConnected) {
+                throw IllegalStateException("MQTT не подключен")
+            }
+            val payload = buildJsonObject {
+                put("cmdId", cmd.cmdId)
+                put("left", cmd.left)
+                put("right", cmd.right)
+                put("ttlMs", cmd.ttlMs)
+            }.toString()
+            client.publish(TOPIC_BOT_CMD, MqttMessage(payload.toByteArray()).apply {
+                qos = if (stop) 1 else 0
+            })
+            logger.info("🤖 Команда боту: $payload (qos=${if (stop) 1 else 0})")
         }
     }
 

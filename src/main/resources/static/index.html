@@ -79,6 +79,18 @@
     <div id="devices">Пока нет данных</div>
 </div>
 
+<div class="card">
+    <h3>🤖 Бот</h3>
+    <div id="bot-info">Команд не было</div>
+    <div class="btn-group" style="margin-top:10px;">
+        <button onclick="drive(60,60)">⬆ Вперёд</button>
+        <button onclick="drive(-60,-60)">⬇ Назад</button>
+        <button onclick="drive(-50,50)">⬅ Влево</button>
+        <button onclick="drive(50,-50)">➡ Вправо</button>
+        <button class="btn-off" onclick="drive(0,0)">⏹ Стоп</button>
+    </div>
+</div>
+
 <script>
     const statusEl = document.getElementById('status');
     const eventsList = document.getElementById('events');
@@ -370,6 +382,22 @@
             addLogItem('⚠️ Ошибка сети', 'event-err');
         }
     }
+
+    async function drive(left, right) {
+    try {
+        const r = await fetch('/api/bot/drive', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-App-Token': getToken() },
+            body: JSON.stringify({ left, right, ttlMs: 1000 })   // 1 с для наглядности демо
+        });
+        if (r.status === 401) { getToken(true); addLogItem('🔑 Неверный токен', 'event-err'); return; }
+        if (!r.ok) { const e = await r.json(); addLogItem(`⚠️ ${e.error || r.statusText}`, 'event-err'); return; }
+        const c = await r.json();
+        document.getElementById('bot-info').textContent =
+            `cmd#${c.cmdId} • L=${c.left} R=${c.right} • TTL ${c.ttlMs} мс`;
+        addLogItem(`🤖 Команда #${c.cmdId}: L=${c.left} R=${c.right}`, '', Date.now());
+    } catch { addLogItem('⚠️ Ошибка сети', 'event-err'); }
+}
 
     initAuth().then(() => {
         connectWs();
