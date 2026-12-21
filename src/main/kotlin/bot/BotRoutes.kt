@@ -4,6 +4,8 @@ import io.github.belkaalyenka.ErrorResponse
 import io.github.belkaalyenka.config.AppConfig
 import io.github.belkaalyenka.mqtt.MqttService
 import io.github.belkaalyenka.security.isAuthorized
+import io.github.belkaalyenka.ws.WebSocketHub
+import io.github.belkaalyenka.ws.event.ServerMessageEvent
 import io.ktor.http.*
 import io.ktor.server.plugins.ContentTransformationException
 import io.ktor.server.request.*
@@ -11,6 +13,10 @@ import io.ktor.server.response.*
 import io.ktor.server.routing.*
 import kotlinx.coroutines.CancellationException
 import org.eclipse.paho.client.mqttv3.MqttException
+import org.slf4j.LoggerFactory
+
+
+private val logger = LoggerFactory.getLogger("BotRoutes")
 
 fun Route.botRoutes() {
 
@@ -43,6 +49,24 @@ fun Route.botRoutes() {
         val cmd = BotController.next(req.left, req.right, ttl)
         try {
             MqttService.publishBotCommand(cmd, stop = req.left == 0 && req.right == 0)
+            call.respond(HttpStatusCode.OK, cmd)
+        } catch (e: IllegalStateException) {
+            call.respond(HttpStatusCode.ServiceUnavailable, ErrorResponse(e.message ?: "MQTT недоступен"))
+        } catch (e: MqttException) {
+            call.respond(HttpStatusCode.ServiceUnavailable, ErrorResponse("Брокер недоступен: ${e.message}"))
+        }
+    }
+
+    post("/api/bot/estop") {
+        if (!call.isAuthorized()) {
+            call.respond(HttpStatusCode.Unauthorized, ErrorResponse("Invalid or missing token"))
+            return@post
+        }
+        val cmd = BotController.next(0, 0, AppConfig.botCmdTtlMs)
+        try {
+            MqttService.publishBotCommand(cmd, stop = true)
+            logger.warn("🛑 E-STOP от оператора, cmd#${cmd.cmdId}")
+            WebSocketHub.broadcast(ServerMessageEvent(level = "WARN", message = "E-STOP: бот остановлен оператором"))
             call.respond(HttpStatusCode.OK, cmd)
         } catch (e: IllegalStateException) {
             call.respond(HttpStatusCode.ServiceUnavailable, ErrorResponse(e.message ?: "MQTT недоступен"))

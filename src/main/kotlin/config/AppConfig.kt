@@ -39,6 +39,7 @@ object AppConfig {
 
     // Бот (управление движением)
     val botCmdTtlMs: Long = env("BOT_CMD_TTL_MS")?.toLongOrNull() ?: 400L
+    val botWatchdogGraceMs: Long = env("BOT_WATCHDOG_GRACE_MS")?.toLongOrNull() ?: 200L
     val botMaxSpeed: Int = env("BOT_MAX_SPEED")?.toIntOrNull() ?: 100
 
     fun describe(): String =

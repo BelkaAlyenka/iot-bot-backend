@@ -4,6 +4,7 @@ import io.github.belkaalyenka.alarm.Alarm
 import io.github.belkaalyenka.alarm.AlarmRegistry
 import io.github.belkaalyenka.alarm.STATE_RECEIVED
 import io.github.belkaalyenka.audio.AudioCollector
+import io.github.belkaalyenka.bot.BotController
 import io.github.belkaalyenka.bot.DriveCommand
 import io.github.belkaalyenka.config.AppConfig
 import io.github.belkaalyenka.device.DeviceRegistry
@@ -16,6 +17,7 @@ import io.github.belkaalyenka.ws.event.BotTelemetryEvent
 import io.github.belkaalyenka.ws.event.ButtonPressedEvent
 import io.github.belkaalyenka.ws.event.DeviceStatusEvent
 import io.github.belkaalyenka.ws.event.RecordingEvent
+import io.github.belkaalyenka.ws.event.ServerMessageEvent
 import io.github.belkaalyenka.ws.event.VideoStatusEvent
 import kotlinx.coroutines.*
 import kotlinx.coroutines.channels.Channel
@@ -64,6 +66,9 @@ object MqttService {
     fun start() {
         startEventProcessor()
         startStaleSessionSweeper()
+        startBotWatchdog()
+
+        client = MqttClient(BROKER_URL, clientId, MemoryPersistence())
 
         client = MqttClient(BROKER_URL, clientId, MemoryPersistence())
 
@@ -109,6 +114,28 @@ object MqttService {
             client.connect(options)
         } catch (e: MqttException) {
             logger.error("❌ Не удалось подключиться к MQTT при старте (будут попытки автопереподключения): ${e.message}")
+        }
+    }
+
+    private fun startBotWatchdog() {
+        scope.launch {
+            while (isActive) {
+                delay(100)
+                BotController.watchdogStop()?.let { stopCmd ->
+                    logger.warn("🛑 Watchdog: пульт замолчал → стоп cmd#${stopCmd.cmdId}")
+                    try {
+                        publishBotCommand(stopCmd, stop = true)
+                        WebSocketHub.broadcast(
+                            ServerMessageEvent(
+                                level = "WARN",
+                                message = "Watchdog остановил бота: нет команд от пульта"
+                            )
+                        )
+                    } catch (e: Exception) {
+                        logger.error("❌ Watchdog не смог отправить стоп: ${e.message}")
+                    }
+                }
+            }
         }
     }
 

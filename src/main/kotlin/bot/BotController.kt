@@ -22,27 +22,41 @@ data class BotStatusResponse(
 
 object BotController {
 
+    private data class State(val cmd: DriveCommand, val at: Long)
+
     private val seq = AtomicLong(0)
 
-    @Volatile var last: DriveCommand? = null
-        private set
-    @Volatile var lastAt: Long = 0
-        private set
+    @Volatile private var state: State? = null
 
+    val last: DriveCommand? get() = state?.cmd
+    val lastAt: Long get() = state?.at ?: 0
+
+    @Synchronized
     fun next(left: Int, right: Int, ttlMs: Long): DriveCommand {
         val cmd = DriveCommand(seq.incrementAndGet(), left, right, ttlMs)
-        last = cmd
-        lastAt = System.currentTimeMillis()
+        state = State(cmd, System.currentTimeMillis())   // одна публикация пары
         return cmd
     }
 
+    /**
+     * Возвращает команду-стоп, если пульт замолчал дольше TTL + запас.
+     * Стоп становится последней командой → повторно для того же случая не срабатывает.
+     */
+    @Synchronized
+    fun watchdogStop(now: Long = System.currentTimeMillis()): DriveCommand? {
+        val s = state ?: return null
+        if (s.cmd.left == 0 && s.cmd.right == 0) return null
+        if (now - s.at < s.cmd.ttlMs + AppConfig.botWatchdogGraceMs) return null
+        return next(0, 0, s.cmd.ttlMs)
+    }
+
     fun status(): BotStatusResponse? {
-        val cmd = last ?: return null
-        val age = System.currentTimeMillis() - lastAt
+        val s = state ?: return null            // одно чтение → снимок согласован
+        val age = System.currentTimeMillis() - s.at
         return BotStatusResponse(
-            cmdId = cmd.cmdId, left = cmd.left, right = cmd.right, ttlMs = cmd.ttlMs,
+            cmdId = s.cmd.cmdId, left = s.cmd.left, right = s.cmd.right, ttlMs = s.cmd.ttlMs,
             ageMs = age,
-            moving = (cmd.left != 0 || cmd.right != 0) && age < cmd.ttlMs
+            moving = (s.cmd.left != 0 || s.cmd.right != 0) && age < s.cmd.ttlMs
         )
     }
 }

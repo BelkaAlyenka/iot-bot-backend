@@ -765,8 +765,19 @@
       pad.addEventListener('pointercancel',stopJoy);
       pad.addEventListener('lostpointercapture',stopJoy);
     }
-    $('estop').onclick=()=>{ stopJoy(); outL=0; outR=0; bars(0,0); drive(0,0,P.ttl,false); toast('E-STOP отправлен','ok'); };
-    window.addEventListener('blur',()=>{ if(P.autostop) stopJoy(); });
+    async function emergencyStop(){
+    stopJoy(); outL = 0; outR = 0; bars(0,0);
+    try{
+        const r = await fetch('/api/bot/estop', { method:'POST', headers:{'X-App-Token':getToken()} });
+        if(r.status===401){ getToken(true); addLogItem('🔑 Неверный токен','event-err'); return; }
+        if(!r.ok){ const e=await r.json().catch(()=>({})); addLogItem('⚠️ '+(e.error||r.statusText),'event-err'); return; }
+        const c = await r.json();
+        $('bot-info').textContent = `E-STOP cmd#${c.cmdId} • стоп`;
+        addLogItem('🛑 E-STOP: аварийная остановка','event-err');
+        toast('E-STOP отправлен','ok');
+    }catch{ addLogItem('⚠️ Ошибка сети','event-err'); }
+}
+$('estop').onclick = emergencyStop;
     document.addEventListener('visibilitychange',()=>{ if(document.hidden&&P.autostop) stopJoy(); });
     window.addEventListener('pagehide',()=>{
       if(!joyActive) return;
