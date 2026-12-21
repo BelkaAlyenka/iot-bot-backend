@@ -28,9 +28,14 @@ object AppConfig {
 
     // Видео
     val videoSignalTimeoutMs: Long = env("VIDEO_SIGNAL_TIMEOUT_MS")?.toLongOrNull() ?: 3000L
+    val clipDir: String = env("CLIP_DIR") ?: "clips"
+    val clipMaxBytes: Long = env("CLIP_MAX_BYTES")?.toLongOrNull() ?: 32L * 1024 * 1024
+    val clipBudgetBytes: Long = env("CLIP_BUDGET_BYTES")?.toLongOrNull() ?: 512L * 1024 * 1024
 
     fun describe(): String =
         "port=$port host=$host broker=$brokerUrl prefix=$topicPrefix " +
                 "mqttAuth=${mqttUser != null && mqttPassword != null} " +
-                "tokenGuard=${appToken != null} audioDir=$audioDir"
+                "tokenGuard=${appToken != null} audioDir=$audioDir " +
+                "clipDir=$clipDir clipMax=${clipMaxBytes / (1024 * 1024)}MB " +
+                "clipBudget=${clipBudgetBytes / (1024 * 1024)}MB"
 }

@@ -5,6 +5,7 @@ import io.github.belkaalyenka.audio.AudioStorage
 import io.github.belkaalyenka.config.AppConfig
 import io.github.belkaalyenka.mqtt.MqttService
 import io.github.belkaalyenka.security.isAuthorized
+import io.github.belkaalyenka.video.clipRoutes
 import io.github.belkaalyenka.ws.WebSocketHub
 import io.github.belkaalyenka.ws.event.LedStateEvent
 import io.ktor.http.*
@@ -104,6 +105,7 @@ fun Route.routes() {
         }
     }
     videoRoutes()
+    clipRoutes()
 }
 
 

@@ -97,6 +97,16 @@ data class RecordingEvent(
     val timestamp: Long = System.currentTimeMillis()
 ) : WsEvent()
 
+@Serializable
+@SerialName("CLIP_SAVED")
+data class ClipSavedEvent(
+    val device: String,
+    val name: String,
+    val sizeBytes: Long,
+    val durationSec: Double? = null,
+    val timestamp: Long = System.currentTimeMillis()
+) : WsEvent()
+
 /**
  * Единый JSON-форматтер.
  */
