@@ -19,6 +19,11 @@ object AppConfig {
     val topicPrefix: String = env("MQTT_TOPIC_PREFIX") ?: "iot_bot_demo_7842"
     val mqttUser: String? = env("MQTT_USER")
     val mqttPassword: String? = env("MQTT_PASSWORD")
+    val mqttClientId: String = env("MQTT_CLIENT_ID") ?: "iot-backend-1"
+    val mqttCleanSession: Boolean = env("MQTT_CLEAN_SESSION")?.toBooleanStrictOrNull() ?: false
+
+    // Alarms & Timeouts
+    val alarmEscalationTimeoutMs: Long = env("ALARM_ESCALATION_TIMEOUT_MS")?.toLongOrNull() ?: 60_000L
 
     // Защита пульта (null = выключена, удобно локально)
     val appToken: String? = env("APP_TOKEN")
@@ -28,14 +33,27 @@ object AppConfig {
 
     // Видео
     val videoSignalTimeoutMs: Long = env("VIDEO_SIGNAL_TIMEOUT_MS")?.toLongOrNull() ?: 3000L
+
+    // Клипы с камеры
     val clipDir: String = env("CLIP_DIR") ?: "clips"
     val clipMaxBytes: Long = env("CLIP_MAX_BYTES")?.toLongOrNull() ?: 32L * 1024 * 1024
     val clipBudgetBytes: Long = env("CLIP_BUDGET_BYTES")?.toLongOrNull() ?: 512L * 1024 * 1024
 
+    // Liveness (таймаут перехода браслета в офлайн)
+    val deviceOfflineTimeoutMs: Long = env("DEVICE_OFFLINE_TIMEOUT_MS")?.toLongOrNull() ?: 45_000L
+
+    // Бот (управление движением)
+    val botCmdTtlMs: Long = env("BOT_CMD_TTL_MS")?.toLongOrNull() ?: 400L
+    val botWatchdogGraceMs: Long = env("BOT_WATCHDOG_GRACE_MS")?.toLongOrNull() ?: 200L
+    val botMaxSpeed: Int = env("BOT_MAX_SPEED")?.toIntOrNull() ?: 100
+
     fun describe(): String =
         "port=$port host=$host broker=$brokerUrl prefix=$topicPrefix " +
+                "clientId=$mqttClientId cleanSession=$mqttCleanSession " +
                 "mqttAuth=${mqttUser != null && mqttPassword != null} " +
                 "tokenGuard=${appToken != null} audioDir=$audioDir " +
+                "offlineTimeout=${deviceOfflineTimeoutMs}ms " +
+                "botCmdTtl=${botCmdTtlMs}ms botMaxSpeed=$botMaxSpeed " +
                 "clipDir=$clipDir clipMax=${clipMaxBytes / (1024 * 1024)}MB " +
                 "clipBudget=${clipBudgetBytes / (1024 * 1024)}MB"
 }

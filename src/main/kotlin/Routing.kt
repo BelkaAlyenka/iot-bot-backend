@@ -5,7 +5,6 @@ import io.github.belkaalyenka.audio.AudioStorage
 import io.github.belkaalyenka.config.AppConfig
 import io.github.belkaalyenka.mqtt.MqttService
 import io.github.belkaalyenka.security.isAuthorized
-import io.github.belkaalyenka.video.clipRoutes
 import io.github.belkaalyenka.ws.WebSocketHub
 import io.github.belkaalyenka.ws.event.LedStateEvent
 import io.ktor.http.*
@@ -19,6 +18,10 @@ import io.ktor.websocket.*
 import kotlinx.coroutines.CancellationException
 import org.slf4j.LoggerFactory
 import io.github.belkaalyenka.video.videoRoutes
+import io.github.belkaalyenka.video.clipRoutes
+import io.github.belkaalyenka.alarm.alarmRoutes
+import io.github.belkaalyenka.bot.botRoutes
+import io.github.belkaalyenka.device.deviceRoutes
 
 private val logger = LoggerFactory.getLogger("Routes")
 
@@ -106,6 +109,9 @@ fun Route.routes() {
     }
     videoRoutes()
     clipRoutes()
+    alarmRoutes()
+    deviceRoutes()
+    botRoutes()
 }
 
 
