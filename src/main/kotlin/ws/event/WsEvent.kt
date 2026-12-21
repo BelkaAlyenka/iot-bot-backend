@@ -132,6 +132,18 @@ data class AlarmEscalationEvent(
     val waitingSec: Long,
     val timestamp: Long = System.currentTimeMillis()
 ) : WsEvent()
+
+@Serializable
+@SerialName("BOT_TELEMETRY")
+data class BotTelemetryEvent(
+    val device: String,
+    val battery: Int?,
+    val moving: Boolean,
+    val left: Int,
+    val right: Int,
+    val uptimeMs: Long? = null,
+    val timestamp: Long = System.currentTimeMillis()
+) : WsEvent()
 /**
  * Единый JSON-форматтер.
  */
