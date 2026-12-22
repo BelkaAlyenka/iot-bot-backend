@@ -1,6 +1,7 @@
 package io.github.belkaalyenka
 
 import io.github.belkaalyenka.config.AppConfig
+import io.github.belkaalyenka.db.Database
 import io.github.belkaalyenka.mqtt.MqttService
 import io.ktor.serialization.kotlinx.json.*
 import io.ktor.server.application.*
@@ -15,9 +16,14 @@ import kotlin.time.Duration.Companion.seconds
 private val logger = LoggerFactory.getLogger("Application")
 
 fun main() {
+    Database.init()
+
     val server = embeddedServer(Netty, port = AppConfig.port, host = AppConfig.host) {
         monitor.subscribe(ApplicationStarted) { MqttService.start() }
-        monitor.subscribe(ApplicationStopping) { MqttService.stop() }
+        monitor.subscribe(ApplicationStopping) {
+            MqttService.stop()
+            Database.close()
+        }
 
         install(ContentNegotiation) { json() }
         install(WebSockets) {
@@ -37,6 +43,5 @@ fun main() {
 
     server.start(wait = true)
 }
-
 
 

@@ -21,6 +21,7 @@ import io.github.belkaalyenka.video.videoRoutes
 import io.github.belkaalyenka.video.clipRoutes
 import io.github.belkaalyenka.alarm.alarmRoutes
 import io.github.belkaalyenka.bot.botRoutes
+import io.github.belkaalyenka.db.Database
 import io.github.belkaalyenka.device.deviceRoutes
 
 private val logger = LoggerFactory.getLogger("Routes")
@@ -31,6 +32,9 @@ fun Route.routes() {
 
     get("/health") {
         val mqtt = MqttService.isConnected()
+        val db = Database.isConnected()
+        val healthy = mqtt && (!AppConfig.dbEnabled || db)
+
         call.respond(
             HealthResponse(
                 status = if (mqtt) "OK" else "DEGRADED",
