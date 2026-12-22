@@ -7,26 +7,24 @@
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%A4%96%3C/text%3E%3C/svg%3E">
     <style>
         :root{
-          --bg:#060912; --bg2:#0a1020;
-          --surface:rgba(17,25,44,.74); --surface2:rgba(24,34,58,.84); --overlay:rgba(8,13,26,.88);
-          --line:rgba(148,163,184,.16); --line2:rgba(148,163,184,.3);
-          --text:#e8eefb; --muted:#94a6c4; --dim:#64748b;
-          --cyan:#22d3ee; --blue:#3b82f6; --indigo:#6366f1; --magenta:#e879f9;
-          --green:#4ade80; --amber:#fbbf24; --red:#fb7185; --deepred:#e11d48;
-          --r:16px; --rs:10px;
-          --shadow:0 18px 44px rgba(2,6,20,.55);
+          --bg:#060912;--bg2:#0a1020;
+          --surface:rgba(17,25,44,.74);--surface2:rgba(24,34,58,.84);--overlay:rgba(8,13,26,.9);
+          --line:rgba(148,163,184,.16);--line2:rgba(148,163,184,.3);
+          --text:#e8eefb;--muted:#94a6c4;--dim:#64748b;
+          --cyan:#22d3ee;--blue:#3b82f6;--indigo:#6366f1;--magenta:#e879f9;
+          --green:#4ade80;--amber:#fbbf24;--red:#fb7185;--deepred:#e11d48;
+          --r:16px;--rs:10px;--shadow:0 18px 44px rgba(2,6,20,.55);
           --mono:ui-monospace,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;
           --sans:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
         }
         *{box-sizing:border-box}
-        body{margin:0;min-height:100%;background:var(--bg);color:var(--text);font-family:var(--sans);
-          font-size:15px;line-height:1.5;overflow-x:hidden;scrollbar-color:var(--indigo) rgba(148,163,184,.07);scrollbar-width:thin}
+        body{margin:0;min-height:100vh;background:var(--bg);color:var(--text);font-family:var(--sans);font-size:15px;line-height:1.5;
+          overflow-x:hidden;scrollbar-color:var(--indigo) rgba(148,163,184,.07);scrollbar-width:thin}
         *::-webkit-scrollbar{width:10px;height:10px}
         *::-webkit-scrollbar-track{background:rgba(148,163,184,.07);border-radius:10px}
         *::-webkit-scrollbar-thumb{background:linear-gradient(180deg,var(--cyan),var(--indigo));border-radius:10px;border:2px solid transparent;background-clip:padding-box}
         *::-webkit-scrollbar-thumb:hover{background:linear-gradient(180deg,#67e8f9,#818cf8);background-clip:padding-box}
         *::-webkit-scrollbar-corner{background:transparent}
-
         .bg{position:fixed;inset:0;z-index:-2;background:
           radial-gradient(1200px 700px at 12% -8%,rgba(34,211,238,.16),transparent 60%),
           radial-gradient(1000px 620px at 88% 4%,rgba(99,102,241,.18),transparent 62%),
@@ -46,13 +44,15 @@
         .mark svg{width:22px;height:22px}
         .brand h1{margin:0;font-size:16px;font-weight:700;white-space:nowrap}
         .brand p{margin:0;font-size:11px;color:var(--muted);letter-spacing:.09em;text-transform:uppercase}
+        #status{font-family:var(--mono);font-size:12px;padding:6px 11px;border-radius:999px;border:1px solid var(--line);background:var(--surface2);color:var(--muted)}
+        #status.connected{color:#bbf7d0;border-color:rgba(74,222,128,.45)}
+        #status.disconnected{color:#fecdd3;border-color:rgba(251,113,133,.45)}
         .chips{display:flex;gap:8px;flex-wrap:wrap;margin-left:auto}
         .chip{display:inline-flex;align-items:center;gap:7px;padding:6px 11px;border-radius:999px;background:var(--surface2);
           border:1px solid var(--line);font-size:12px;color:var(--muted);font-family:var(--mono);white-space:nowrap}
         .chip b{color:var(--text)}
         .dot{width:8px;height:8px;border-radius:50%;background:var(--dim);flex:none}
         .dot.on{background:var(--green);box-shadow:0 0 10px var(--green);animation:pulse 2.2s ease-in-out infinite}
-        .dot.warn{background:var(--amber);box-shadow:0 0 10px var(--amber)}
         .dot.off{background:var(--red);box-shadow:0 0 10px var(--red)}
         @keyframes pulse{0%,100%{opacity:1}50%{opacity:.45}}
         .iconbtn{display:inline-flex;align-items:center;gap:7px;padding:8px 12px;border-radius:var(--rs);border:1px solid var(--line2);
@@ -60,12 +60,9 @@
         .iconbtn:hover{border-color:var(--cyan);box-shadow:0 0 16px rgba(34,211,238,.22);transform:translateY(-1px)}
         .iconbtn.muted{color:var(--dim);border-color:var(--line)}
         .iconbtn svg{width:16px;height:16px}
-        #status{font-family:var(--mono);font-size:12px;padding:6px 11px;border-radius:999px;border:1px solid var(--line);background:var(--surface2)}
-        #status.connected{color:#bbf7d0;border-color:rgba(74,222,128,.45)}
-        #status.disconnected{color:#fecdd3;border-color:rgba(251,113,133,.45)}
 
-        main{max-width:1560px;margin:0 auto;padding:20px}
-        .grid{display:grid;grid-template-columns:minmax(320px,1.05fr) minmax(340px,1.15fr) minmax(300px,.95fr);gap:18px;align-items:start}
+        main{max-width:1620px;margin:0 auto;padding:20px}
+        .grid{display:grid;grid-template-columns:minmax(320px,1.05fr) minmax(340px,1.15fr) minmax(310px,.95fr);gap:18px;align-items:start}
         .col{display:flex;flex-direction:column;gap:18px;min-width:0}
         .card{position:relative;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:18px;
           backdrop-filter:blur(10px);box-shadow:var(--shadow);overflow:hidden;animation:rise .5s cubic-bezier(.2,.7,.3,1) backwards}
@@ -73,42 +70,39 @@
           background:linear-gradient(90deg,transparent,var(--cyan),var(--indigo),transparent)}
         .col .card:nth-child(2){animation-delay:.07s}.col .card:nth-child(3){animation-delay:.14s}
         @keyframes rise{from{opacity:0;transform:translateY(14px)}}
-        .card h3{margin:0 0 14px;font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);
-          display:flex;align-items:center;gap:9px}
+        .card h3{margin:0 0 14px;font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);display:flex;align-items:center;gap:9px}
         .card h3 svg{width:16px;height:16px;color:var(--cyan);flex:none}
-        .hint{font-size:11.5px;color:var(--dim);margin-top:10px;line-height:1.45}
+        .hint{font-size:11.5px;color:var(--dim);margin:10px 0 0;line-height:1.45}
+        .mono{font-family:var(--mono);font-size:12px;color:var(--muted)}
 
         .btn-group{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
-        button{font-family:var(--sans)}
         .btn-group button,.btn{border:1px solid var(--line2);border-radius:var(--rs);padding:10px 15px;font-size:13px;font-weight:600;
-          cursor:pointer;transition:.16s;background:var(--surface2);color:var(--text)}
+          cursor:pointer;transition:.16s;background:var(--surface2);color:var(--text);font-family:var(--sans)}
         .btn-group button:hover,.btn:hover{border-color:var(--cyan);box-shadow:0 0 16px rgba(34,211,238,.22);transform:translateY(-2px)}
         .btn-group button:active,.btn:active{transform:translateY(0)}
         .btn-group button:disabled,.btn:disabled{opacity:.5;cursor:not-allowed;transform:none}
-        .btn-on{background:linear-gradient(135deg,var(--cyan),var(--blue))!important;color:#04121a!important;border-color:transparent!important;
-          box-shadow:0 8px 22px rgba(34,211,238,.25)}
-        .btn-off{background:linear-gradient(135deg,var(--red),var(--deepred))!important;color:#fff!important;border-color:transparent!important;
-          box-shadow:0 8px 22px rgba(225,29,72,.3)}
+        .btn-on{background:linear-gradient(135deg,var(--cyan),var(--blue))!important;color:#04121a!important;border-color:transparent!important;box-shadow:0 8px 22px rgba(34,211,238,.25)}
+        .btn-off{background:linear-gradient(135deg,var(--red),var(--deepred))!important;color:#fff!important;border-color:transparent!important;box-shadow:0 8px 22px rgba(225,29,72,.3)}
         .btn-ok{background:linear-gradient(135deg,var(--green),#22c55e)!important;color:#052012!important;border-color:transparent!important}
         .btn.sm{padding:8px 13px;font-size:12.5px}
 
         #alarm-card{display:none;margin-bottom:18px;border-radius:var(--r);padding:18px 20px;border:1px solid rgba(251,113,133,.5);
-          background:linear-gradient(120deg,rgba(225,29,72,.28),rgba(232,121,249,.14));
-          box-shadow:0 18px 50px rgba(225,29,72,.25);animation:alarmIn .35s ease,alarmGlow 1.6s ease-in-out infinite}
+          background:linear-gradient(120deg,rgba(225,29,72,.28),rgba(232,121,249,.14));box-shadow:0 18px 50px rgba(225,29,72,.25);
+          animation:alarmIn .35s ease,alarmGlow 1.6s ease-in-out infinite}
         #alarm-card.show{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
-        #alarm-card.accepted{background:linear-gradient(120deg,rgba(74,222,128,.2),rgba(34,211,238,.12));
-          border-color:rgba(74,222,128,.45);animation:alarmIn .35s ease;box-shadow:0 18px 50px rgba(74,222,128,.16)}
+        #alarm-card.accepted{background:linear-gradient(120deg,rgba(74,222,128,.2),rgba(34,211,238,.12));border-color:rgba(74,222,128,.45);
+          animation:alarmIn .35s ease;box-shadow:0 18px 50px rgba(74,222,128,.16)}
         @keyframes alarmIn{from{opacity:0;transform:translateY(-10px)}}
         @keyframes alarmGlow{0%,100%{box-shadow:0 18px 50px rgba(225,29,72,.22)}50%{box-shadow:0 18px 66px rgba(225,29,72,.44)}}
         #alarm-card .siren{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;flex:none;font-size:22px;
           background:rgba(225,29,72,.35);border:1px solid rgba(251,113,133,.5)}
         #alarm-card.accepted .siren{background:rgba(74,222,128,.22);border-color:rgba(74,222,128,.45)}
         #alarm-card .body{flex:1;min-width:200px}
-        #alarm-title{font-size:17px;font-weight:800;letter-spacing:.04em;margin:0}
+        #alarm-title{font-size:17px;font-weight:800;letter-spacing:.04em}
         #alarm-info{font-size:12.5px;color:#ffd9e0;font-family:var(--mono);margin-top:4px}
         #alarm-card.accepted #alarm-info{color:#c9f7d8}
 
-        .joywrap{display:flex;gap:18px;align-items:center;flex-wrap:wrap;justify-content:center}
+        .joywrap{display:flex;gap:18px;align-items:center;flex-wrap:wrap;justify-content:center;margin-top:14px}
         #joy-pad{width:168px;height:168px;border-radius:50%;position:relative;flex:none;touch-action:none;user-select:none;cursor:grab;
           background:radial-gradient(circle at 50% 42%,rgba(34,211,238,.14),rgba(10,16,32,.9) 68%);
           border:1px solid var(--line2);box-shadow:inset 0 0 34px rgba(2,6,20,.85),0 0 26px rgba(34,211,238,.12)}
@@ -127,31 +121,23 @@
         .motor b{color:var(--text)}
         .bar{height:10px;border-radius:6px;background:rgba(148,163,184,.12);position:relative;overflow:hidden}
         .bar .mid{position:absolute;left:50%;top:0;bottom:0;width:1px;background:rgba(148,163,184,.35)}
-        .bar .fill{position:absolute;top:0;bottom:0;left:50%;width:0;border-radius:6px;transition:.09s linear;
-          background:linear-gradient(90deg,var(--cyan),var(--blue))}
+        .bar .fill{position:absolute;top:0;bottom:0;left:50%;width:0;border-radius:6px;transition:.09s linear;background:linear-gradient(90deg,var(--cyan),var(--blue))}
         .bar .fill.rev{background:linear-gradient(90deg,var(--magenta),var(--indigo))}
         .readout{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
-        .tag{font-family:var(--mono);font-size:11.5px;padding:5px 9px;border-radius:8px;background:var(--surface2);
-          border:1px solid var(--line);color:var(--muted)}
+        .tag{font-family:var(--mono);font-size:11.5px;padding:5px 9px;border-radius:8px;background:var(--surface2);border:1px solid var(--line);color:var(--muted)}
         .tag b{color:var(--cyan)}
         .tag.go{border-color:rgba(74,222,128,.4);color:#bbf7d0}
         .tag.stop{border-color:rgba(251,113,133,.35);color:#fecdd3}
-        #bot-info,#bot-telemetry{font-family:var(--mono);font-size:12px;color:var(--muted)}
-        #bot-telemetry{margin-top:6px}
 
         .ctrl{display:flex;flex-direction:column;gap:6px;margin-bottom:14px}
         .ctrl .lab{display:flex;justify-content:space-between;font-size:12px;color:var(--muted)}
         .ctrl .lab b{font-family:var(--mono);color:var(--cyan)}
-        input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:6px;border-radius:6px;outline:none;cursor:pointer;
-          background:linear-gradient(90deg,var(--cyan),var(--indigo))}
-        input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:#e8f7ff;
-          border:2px solid var(--cyan);box-shadow:0 0 12px rgba(34,211,238,.6);cursor:pointer}
+        input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:6px;border-radius:6px;outline:none;cursor:pointer;background:linear-gradient(90deg,var(--cyan),var(--indigo))}
+        input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:#e8f7ff;border:2px solid var(--cyan);box-shadow:0 0 12px rgba(34,211,238,.6);cursor:pointer}
         input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:#e8f7ff;border:2px solid var(--cyan);cursor:pointer}
-        select{width:100%;padding:9px 11px;border-radius:var(--rs);background:var(--surface2);color:var(--text);
-          border:1px solid var(--line2);font-family:var(--mono);font-size:12.5px;cursor:pointer}
+        select{width:100%;padding:9px 11px;border-radius:var(--rs);background:var(--surface2);color:var(--text);border:1px solid var(--line2);font-family:var(--mono);font-size:12.5px;cursor:pointer}
         select:focus{outline:none;border-color:var(--cyan)}
-        .switch{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid var(--line);
-          font-size:12.5px;color:var(--muted);cursor:pointer}
+        .switch{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid var(--line);font-size:12.5px;color:var(--muted);cursor:pointer}
         .switch:first-of-type{border-top:none}
         .track{width:42px;height:23px;border-radius:999px;background:rgba(148,163,184,.2);position:relative;flex:none;transition:.18s;border:1px solid var(--line)}
         .track i{position:absolute;top:2px;left:2px;width:17px;height:17px;border-radius:50%;background:var(--dim);transition:.18s}
@@ -159,36 +145,24 @@
         .switch.on .track i{left:21px;background:#fff}
         .switch.on{color:var(--text)}
 
-        .screen{position:relative;border-radius:12px;overflow:hidden;background:#05080f;border:1px solid var(--line);
-          aspect-ratio:4/3;display:grid;place-items:center}
+        .screen{position:relative;border-radius:12px;overflow:hidden;background:#05080f;border:1px solid var(--line);aspect-ratio:4/3;display:grid;place-items:center}
         #video-img{width:100%;height:100%;object-fit:contain;display:none}
-        .screen.live #video-img{display:block}
         .nosig{text-align:center;color:var(--dim);font-family:var(--mono);font-size:12px;padding:16px}
-        .nosig .wave{width:54px;height:54px;margin:0 auto 10px;border-radius:50%;border:2px solid rgba(148,163,184,.2);
-          border-top-color:var(--cyan);animation:spin 1.5s linear infinite}
+        .nosig .wave{width:54px;height:54px;margin:0 auto 10px;border-radius:50%;border:2px solid rgba(148,163,184,.2);border-top-color:var(--cyan);animation:spin 1.5s linear infinite}
         @keyframes spin{to{transform:rotate(360deg)}}
         .screen.live .nosig{display:none}
-        .scan{position:absolute;inset:0;pointer-events:none;opacity:.14;
-          background:repeating-linear-gradient(180deg,transparent 0 3px,rgba(34,211,238,.35) 3px 4px)}
-        #rec{position:absolute;top:10px;left:10px;display:none;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;
-          background:rgba(225,29,72,.85);font-size:11px;font-family:var(--mono);font-weight:700}
+        .scan{position:absolute;inset:0;pointer-events:none;opacity:.14;background:repeating-linear-gradient(180deg,transparent 0 3px,rgba(34,211,238,.35) 3px 4px)}
+        #rec{position:absolute;top:10px;left:10px;display:none;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;background:rgba(225,29,72,.85);font-size:11px;font-family:var(--mono);font-weight:700}
         #rec.show{display:flex}
         #rec i{width:8px;height:8px;border-radius:50%;background:#fff;animation:pulse 1s infinite}
-        #video-info,#cam-status{font-family:var(--mono);font-size:12px;color:var(--muted)}
-        #cam-status{margin-top:8px}
 
         audio{width:100%;margin-top:12px;border-radius:12px;filter:invert(.92) hue-rotate(170deg) saturate(.7)}
-        #audio-meta{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
         .empty{color:var(--dim);font-size:12.5px;font-family:var(--mono);padding:14px;text-align:center;border:1px dashed var(--line2);border-radius:12px}
-
         .ledrow{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
-        #bulb{width:52px;height:52px;border-radius:50%;flex:none;border:1px solid var(--line2);transition:.25s;
-          background:radial-gradient(circle at 38% 34%,#243049,#0d1425)}
+        #bulb{width:52px;height:52px;border-radius:50%;flex:none;border:1px solid var(--line2);transition:.25s;background:radial-gradient(circle at 38% 34%,#243049,#0d1425)}
         #bulb.on{background:radial-gradient(circle at 38% 34%,#fff6cf,var(--amber) 55%,#b45309);box-shadow:0 0 34px rgba(251,191,36,.65)}
-        #press{padding:9px 13px;border-radius:12px;border:1px solid var(--line);background:var(--surface2);
-          font-family:var(--mono);font-size:11.5px;color:var(--muted);transition:.2s}
+        #press{padding:9px 13px;border-radius:12px;border:1px solid var(--line);background:var(--surface2);font-family:var(--mono);font-size:11.5px;color:var(--muted);transition:.2s}
         #press.hit{border-color:var(--cyan);color:var(--text);box-shadow:0 0 22px rgba(34,211,238,.4)}
-        #led-state{font-size:11.5px;color:var(--dim);margin-top:8px}
 
         .dev{display:flex;align-items:center;gap:11px;padding:11px;border-radius:12px;background:var(--surface2);border:1px solid var(--line);margin-bottom:9px}
         .dev .nm{flex:1;min-width:0}
@@ -200,32 +174,53 @@
         .batt .lvl.low{background:linear-gradient(90deg,var(--amber),var(--red))}
         .batt small{display:block;text-align:right;font-family:var(--mono);font-size:10.5px;color:var(--muted);margin-top:3px}
 
+        .clipbar{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+        .clipbar .shell{flex:1;height:9px;border-radius:5px;background:rgba(148,163,184,.16);overflow:hidden}
+        .clipbar .lvl{height:100%;width:0;background:linear-gradient(90deg,var(--cyan),var(--indigo));transition:.35s}
+        .clipbar .lvl.hot{background:linear-gradient(90deg,var(--amber),var(--red))}
+        .clipbar span{font-family:var(--mono);font-size:11px;color:var(--muted);white-space:nowrap}
+        .clip-tools{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+        .clip-tools input[type=search]{grid-column:1/-1;padding:9px 12px;border-radius:var(--rs);background:var(--surface2);border:1px solid var(--line2);color:var(--text);font-family:var(--mono);font-size:12.5px}
+        .clip-tools input[type=search]:focus{outline:none;border-color:var(--cyan);box-shadow:0 0 14px rgba(34,211,238,.18)}
+        #clip-refresh{grid-column:1/-1}
+        #clip-player-box{margin:12px 0;padding:12px;border-radius:12px;background:var(--surface2);border:1px solid var(--line)}
+        #clip-player{width:100%;border-radius:10px;background:#05080f;display:block}
+        #clip-list{display:flex;flex-direction:column;gap:8px;max-height:300px;overflow-y:auto;margin-top:12px}
+        .clip{display:flex;align-items:center;gap:10px;padding:10px;border-radius:12px;background:var(--surface2);border:1px solid var(--line);transition:.15s}
+        .clip:hover{border-color:var(--line2);transform:translateX(2px)}
+        .clip.playing{border-color:var(--cyan);box-shadow:0 0 18px rgba(34,211,238,.2)}
+        .clip .info{flex:1;min-width:0}
+        .clip .info b{display:block;font-family:var(--mono);font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+        .clip .info span{font-size:10.5px;color:var(--dim);font-family:var(--mono)}
+        .clip .acts{display:flex;gap:5px;flex:none}
+        .clip .acts button,.clip .acts a{padding:6px 9px;font-size:12px;border-radius:8px;border:1px solid var(--line2);background:transparent;color:var(--muted);cursor:pointer;text-decoration:none;transition:.15s;line-height:1}
+        .clip .acts button:hover,.clip .acts a:hover{border-color:var(--cyan);color:var(--text)}
+        .clip .acts .del:hover{border-color:var(--red);color:#fecdd3}
+
         .filters{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:11px}
-        .f{padding:5px 11px;border-radius:999px;font-size:11.5px;cursor:pointer;font-family:var(--mono);
-          background:var(--surface2);border:1px solid var(--line);color:var(--muted);transition:.15s}
+        .f{padding:5px 11px;border-radius:999px;font-size:11.5px;cursor:pointer;font-family:var(--mono);background:var(--surface2);border:1px solid var(--line);color:var(--muted);transition:.15s}
         .f:hover{border-color:var(--line2);color:var(--text)}
         .f.on{background:linear-gradient(135deg,rgba(34,211,238,.22),rgba(99,102,241,.22));border-color:var(--cyan);color:var(--text)}
         #events{list-style:none;margin:0;padding:0;max-height:420px;overflow-y:auto;display:flex;flex-direction:column;gap:6px}
-        #events li{font-family:var(--mono);font-size:11.8px;padding:8px 11px;border-radius:9px;background:var(--surface2);
-          border-left:3px solid var(--blue);color:var(--muted);animation:slide .22s ease;word-break:break-word}
+        #events li{display:flex;gap:10px;justify-content:space-between;font-family:var(--mono);font-size:11.8px;padding:8px 11px;border-radius:9px;
+          background:var(--surface2);border-left:3px solid var(--blue);color:var(--muted);animation:slide .22s ease;word-break:break-word}
         @keyframes slide{from{opacity:0;transform:translateX(-8px)}}
-        #events li time{color:var(--dim);margin-right:8px}
-        #events li.event-err{border-left-color:var(--red);color:#ffd7de;background:rgba(225,29,72,.14)}
+        #events li .time{color:var(--dim);flex:none}
+        #events li.event-err,#events li.event-alarm{border-left-color:var(--red);color:#ffd7de;background:rgba(225,29,72,.14)}
         #events li.event-led{border-left-color:var(--green)}
         #events li.event-audio{border-left-color:var(--indigo)}
+        #events li.event-btn{border-left-color:var(--amber)}
         #events li.event-bot{border-left-color:var(--cyan)}
         #events li.event-video{border-left-color:var(--magenta)}
 
-        footer{max-width:1560px;margin:0 auto;padding:6px 20px 30px;color:var(--dim);font-size:11.5px;font-family:var(--mono);
-          display:flex;gap:16px;flex-wrap:wrap}
+        footer{max-width:1620px;margin:0 auto;padding:6px 20px 30px;color:var(--dim);font-size:11.5px;font-family:var(--mono);display:flex;gap:16px;flex-wrap:wrap}
         .toasts{position:fixed;right:18px;bottom:18px;z-index:100;display:flex;flex-direction:column;gap:9px;max-width:340px}
-        .toast{padding:12px 15px;border-radius:12px;background:var(--overlay);border:1px solid var(--line2);backdrop-filter:blur(10px);
-          font-size:12.5px;box-shadow:var(--shadow);animation:tin .25s ease}
+        .toast{padding:12px 15px;border-radius:12px;background:var(--overlay);border:1px solid var(--line2);backdrop-filter:blur(10px);font-size:12.5px;box-shadow:var(--shadow);animation:tin .25s ease}
         .toast.err{border-color:rgba(251,113,133,.5);color:#ffd7de}
         .toast.ok{border-color:rgba(74,222,128,.5);color:#c9f7d8}
         @keyframes tin{from{opacity:0;transform:translateX(20px)}}
-        @media (max-width:1180px){.grid{grid-template-columns:1fr 1fr}.col:last-child{grid-column:1/-1}}
-        @media (max-width:760px){.grid{grid-template-columns:1fr}.chips{width:100%;margin-left:0;order:3}main{padding:14px}}
+        @media (max-width:1240px){.grid{grid-template-columns:1fr 1fr}.col:last-child{grid-column:1/-1}}
+        @media (max-width:780px){.grid{grid-template-columns:1fr}.chips{width:100%;margin-left:0;order:3}main{padding:14px}}
         @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
     </style>
 </head>
@@ -237,7 +232,7 @@
         <div class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="#04121a" stroke-width="2" stroke-linecap="round"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 4v4M9 14h.01M15 14h.01M2 13v3M22 13v3"/></svg></div>
         <div><h1>IoT Control</h1><p>бот · браслет · сервер</p></div>
     </div>
-    <span id="status" class="disconnected">подключение…</span>
+    <div id="status" class="disconnected">подключение…</div>
     <div class="chips">
         <span class="chip"><i class="dot" id="d-mqtt"></i>MQTT <b id="c-mqtt">…</b></span>
         <span class="chip">клиенты <b id="c-clients">—</b></span>
@@ -255,10 +250,7 @@
 <main>
     <div id="alarm-card">
         <div class="siren" id="alarm-icon">🚨</div>
-        <div class="body">
-            <h3 id="alarm-title" style="color:inherit;letter-spacing:.04em;text-transform:none;font-size:17px;margin:0">🚨 ТРЕВОГА</h3>
-            <div id="alarm-info"></div>
-        </div>
+        <div class="body"><div id="alarm-title">🚨 ТРЕВОГА</div><div id="alarm-info"></div></div>
         <button id="alarm-accept-btn" class="btn btn-ok" onclick="acceptAlarm()">✅ Принято</button>
         <button class="btn sm" id="alarm-dismiss">Скрыть</button>
     </div>
@@ -267,23 +259,18 @@
         <div class="col">
             <div class="card">
                 <h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 4v4M9 14h.01M15 14h.01"/></svg>🤖 Бот</h3>
-                <div id="bot-info">Команд не было</div>
-                <div id="bot-telemetry">Телеметрии нет</div>
-
-                <div class="joywrap" style="margin-top:14px">
+                <div id="bot-info" class="mono">Команд не было</div>
+                <div id="bot-telemetry" class="mono" style="margin-top:6px">Телеметрии нет</div>
+                <div class="joywrap">
                     <div id="joy-pad"><div class="ring"></div><div id="joy-knob"></div></div>
                     <div class="motors">
                         <div class="motor"><div class="row"><span>Левый мотор</span><b id="m-l">0</b></div>
                             <div class="bar"><div class="mid"></div><div class="fill" id="bar-l"></div></div></div>
                         <div class="motor"><div class="row"><span>Правый мотор</span><b id="m-r">0</b></div>
                             <div class="bar"><div class="mid"></div><div class="fill" id="bar-r"></div></div></div>
-                        <div class="readout">
-                            <span class="tag stop" id="bot-state">⏹ стоит</span>
-                            <span class="tag" id="bot-batt">🔋 —</span>
-                        </div>
+                        <div class="readout"><span class="tag stop" id="bot-state">⏹ стоит</span><span class="tag" id="bot-batt">🔋 —</span></div>
                     </div>
                 </div>
-
                 <div class="btn-group">
                     <button onclick="drive(60,60)">⬆ Вперёд</button>
                     <button onclick="drive(-60,-60)">⬇ Назад</button>
@@ -292,17 +279,14 @@
                     <button class="btn-off" onclick="drive(0,0)">⏹ Стоп</button>
                     <button class="btn-off" id="estop">🛑 E-STOP</button>
                 </div>
-                <p class="hint">Стик шлёт команды с заданной частотой, отпустил — мгновенный стоп. Даже если браузер умрёт, бот встанет сам по TTL.</p>
+                <p class="hint">Стик шлёт команды с заданной частотой, отпустил — мгновенный стоп. Если браузер умрёт, бот встанет сам по TTL, а сервер подстрахует watchdog.</p>
             </div>
 
             <div class="card">
                 <h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2" fill="currentColor"/><circle cx="15" cy="12" r="2" fill="currentColor"/><circle cx="7" cy="18" r="2" fill="currentColor"/></svg>Параметры управления</h3>
-                <div class="ctrl"><div class="lab"><span>Макс. скорость</span><b id="v-speed">80</b></div>
-                    <input type="range" id="p-speed" min="20" max="100" step="5" value="80"></div>
-                <div class="ctrl"><div class="lab"><span>TTL команды, мс</span><b id="v-ttl">400</b></div>
-                    <input type="range" id="p-ttl" min="200" max="2000" step="50" value="400"></div>
-                <div class="ctrl"><div class="lab"><span>Мёртвая зона, %</span><b id="v-dz">12</b></div>
-                    <input type="range" id="p-dz" min="0" max="40" step="1" value="12"></div>
+                <div class="ctrl"><div class="lab"><span>Макс. скорость</span><b id="v-speed">80</b></div><input type="range" id="p-speed" min="20" max="100" step="5" value="80"></div>
+                <div class="ctrl"><div class="lab"><span>TTL команды, мс</span><b id="v-ttl">400</b></div><input type="range" id="p-ttl" min="200" max="2000" step="50" value="400"></div>
+                <div class="ctrl"><div class="lab"><span>Мёртвая зона, %</span><b id="v-dz">12</b></div><input type="range" id="p-dz" min="0" max="40" step="1" value="12"></div>
                 <div class="ctrl"><div class="lab"><span>Частота отправки</span><b id="v-rate">10 Гц</b></div>
                     <select id="p-rate"><option value="5">5 Гц — экономно</option><option value="10" selected>10 Гц — стандарт</option><option value="20">20 Гц — отзывчиво</option></select></div>
                 <div class="switch" id="p-ramp"><span>Плавный разгон</span><span class="track"><i></i></span></div>
@@ -319,13 +303,11 @@
                 <div class="screen" id="screen">
                     <div class="nosig"><div class="wave"></div>нет сигнала</div>
                     <img id="video-img" alt="Видеопоток с камеры">
-                    <div class="scan"></div>
-                    <div id="rec"><i></i>REC</div>
+                    <div class="scan"></div><div id="rec"><i></i>REC</div>
                 </div>
-                <div id="video-info" style="margin-top:10px">⚪ Нет сигнала</div>
-                <div id="cam-status">Камера: неизвестно</div>
-                <div class="ctrl" style="margin-top:14px"><div class="lab"><span>FPS стрима</span><b id="v-fps">6</b></div>
-                    <input type="range" id="p-fps" min="1" max="15" step="1" value="6"></div>
+                <div id="video-info" class="mono" style="margin-top:10px">⚪ Нет сигнала</div>
+                <div id="cam-status" class="mono" style="margin-top:6px">Камера: неизвестно</div>
+                <div class="ctrl" style="margin-top:14px"><div class="lab"><span>FPS стрима</span><b id="v-fps">6</b></div><input type="range" id="p-fps" min="1" max="15" step="1" value="6"></div>
                 <div class="btn-group">
                     <button class="btn-on" onclick="sendVideoCommand('stream_start')">▶ Стрим</button>
                     <button onclick="sendVideoCommand('stream_stop')">⏸ Стоп</button>
@@ -335,10 +317,29 @@
             </div>
 
             <div class="card">
-                <h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3"/></svg>🔊 Аудио с бота</h3>
+                <h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M7 4v16M17 4v16M2 10h20M2 14h20"/></svg>🎞 Клипы с камеры</h3>
+                <div class="clipbar"><div class="shell"><div class="lvl" id="clip-usage"></div></div><span id="clip-usage-text">—</span></div>
+                <div class="clip-tools">
+                    <input type="search" id="clip-search" placeholder="поиск по имени или устройству">
+                    <select id="clip-sort"><option value="new">сначала новые</option><option value="old">сначала старые</option><option value="big">крупные</option><option value="long">длинные</option></select>
+                    <select id="clip-device"><option value="">все устройства</option></select>
+                    <button class="btn sm" id="clip-refresh">↻ Обновить список</button>
+                </div>
+                <div class="switch" id="clip-autoplay"><span>Автопроигрывание нового клипа</span><span class="track"><i></i></span></div>
+                <div id="clip-player-box" style="display:none">
+                    <video id="clip-player" controls playsinline preload="metadata"></video>
+                    <div class="empty" id="clip-fallback" style="display:none"></div>
+                    <div class="btn-group"><a class="btn sm" id="clip-download" download>⬇ Скачать</a><button class="btn sm" id="clip-close">✕ Закрыть плеер</button></div>
+                </div>
+                <div id="clip-list"><div class="empty">Клипов пока нет — запусти ClipSimulator</div></div>
+                <p class="hint" id="clip-count">0 клипов</p>
+            </div>
+
+            <div class="card">
+                <h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3"/></svg>🎧 Аудио с бота</h3>
                 <div class="empty" id="audio-empty">Записей пока не было — нажми кнопку на боте</div>
                 <audio id="audio-player" controls preload="none" style="display:none"></audio>
-                <div id="audio-meta"></div>
+                <div id="audio-info" class="mono" style="margin-top:10px"></div>
             </div>
 
             <div class="card">
@@ -347,10 +348,10 @@
                     <div id="bulb"></div>
                     <div style="flex:1;min-width:160px">
                         <div class="btn-group" style="margin-top:0">
-                            <button class="btn-on" onclick="sendLed('on')">Включить</button>
-                            <button onclick="sendLed('off')">Выключить</button>
+                            <button class="btn-on" id="btnOn" onclick="sendLed('on')">Включить</button>
+                            <button id="btnOff" onclick="sendLed('off')">Выключить</button>
                         </div>
-                        <div id="led-state">Состояние неизвестно</div>
+                        <div id="led-state" class="hint">Состояние неизвестно</div>
                     </div>
                     <div id="press">кнопка ESP: —</div>
                 </div>
@@ -362,26 +363,21 @@
                 <h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12.55a11 11 0 0 1 14 0M8.5 16.1a6 6 0 0 1 7 0M2 8.82a15 15 0 0 1 20 0"/><circle cx="12" cy="20" r="1" fill="currentColor"/></svg>📡 Устройства</h3>
                 <div id="devices"><div class="empty">Ожидание heartbeat…</div></div>
             </div>
-
             <div class="card">
                 <h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h10M4 18h13"/></svg>Журнал событий</h3>
                 <div class="filters">
-                    <span class="f on" data-f="all">все</span><span class="f" data-f="event-err">тревоги</span>
+                    <span class="f on" data-f="all">все</span><span class="f" data-f="event-alarm">тревоги</span>
                     <span class="f" data-f="event-bot">бот</span><span class="f" data-f="event-video">видео</span>
                     <span class="f" data-f="event-audio">аудио</span><span class="f" data-f="event-led">LED</span>
                 </div>
                 <ul id="events"></ul>
-                <p class="hint" id="log-count">0 событий · автопрокрутка встаёт на паузу, когда читаешь выше</p>
+                <p class="hint" id="log-count">0 событий · новые сверху</p>
             </div>
         </div>
     </div>
 </main>
 
-<footer>
-    <span>контракт: MQTT + REST + WebSocket</span>
-    <span id="f-last">последнее событие: —</span>
-    <span id="f-uptime">сессия: 0 с</span>
-</footer>
+<footer><span>контракт: MQTT + REST + WebSocket</span><span id="f-last">последнее событие: —</span><span id="f-uptime">сессия: 0 с</span></footer>
 <div class="toasts" id="toasts"></div>
 
 <script>
@@ -391,21 +387,23 @@
     const eventsList = $('events');
     const startedAt = Date.now();
 
-    let ws = null, reconnectDelay = 1000, authRequired = false;
-    let videoWs = null, lastVideoUrl = null, framesCount = 0;
-    let currentAlarmId = null;
+    let ws = null, videoWs = null;
+    let reconnectDelay = 1000, videoReconnectDelay = 1000;
+    let authRequired = false;
+    let currentAlarmId = null, playingClip = null;
     let joyActive = false, joyTimer = null, joyX = 0, joyY = 0, joyInFlight = false, joyPid = null;
-    let outL = 0, outR = 0, logPaused = false, logFilter = 'all';
+    let outL = 0, outR = 0, logFilter = 'all', muted = false, audioCtx = null;
+    let clipsData = { clips: [], usageBytes: 0, budgetBytes: 0 };
+    let clipAutoplay = localStorage.getItem('iot.clipAutoplay') === '1';
     const entries = [];
-    let muted = false, audioCtx = null;
 
-    const DEFAULTS = {speed:80,ttl:400,dz:12,rate:10,ramp:true,invert:false,autostop:true,sound:true,fps:6};
-    let P = (()=>{ try{ return Object.assign({},DEFAULTS,JSON.parse(localStorage.getItem('iot.params')||'{}')); }catch{ return {...DEFAULTS}; } })();
-    const saveParams = ()=>localStorage.setItem('iot.params',JSON.stringify(P));
+    const DEFAULTS = { speed:80, ttl:400, dz:12, rate:10, ramp:true, invert:false, autostop:true, sound:true, fps:6 };
+    let P = (()=>{ try{ return Object.assign({}, DEFAULTS, JSON.parse(localStorage.getItem('iot.params')||'{}')); }catch{ return {...DEFAULTS}; } })();
+    const saveParams = ()=>localStorage.setItem('iot.params', JSON.stringify(P));
 
-    /* ---------- звук ---------- */
+    /* звук */
     function ensureAudio(){
-      if(!audioCtx){ const AC=window.AudioContext||window.webkitAudioContext; if(AC) audioCtx=new AC(); }
+      if(!audioCtx){ const AC = window.AudioContext||window.webkitAudioContext; if(AC) audioCtx = new AC(); }
       if(audioCtx && audioCtx.state==='suspended') audioCtx.resume().catch(()=>{});
     }
     function beep(freq,dur,delay,vol){
@@ -422,56 +420,48 @@
     document.addEventListener('keydown',ensureAudio,{once:true});
     function setSwitch(id,on){ $(id).classList.toggle('on',!!on); }
     function syncSound(){
-      const on=P.sound&&!muted;
-      $('sound-label').textContent=on?'Звук вкл':'Звук выкл';
+      const on = P.sound && !muted;
+      $('sound-label').textContent = on?'Звук вкл':'Звук выкл';
       $('sound-btn').classList.toggle('muted',!on);
-      $('snd-waves').style.opacity=on?1:.2;
+      $('snd-waves').style.opacity = on?1:.2;
       setSwitch('p-sound',P.sound);
     }
-    $('sound-btn').onclick=()=>{ muted=!muted; if(!muted){ensureAudio();beep(880,.1,0,.1);} syncSound(); };
+    $('sound-btn').onclick = ()=>{ muted=!muted; if(!muted){ ensureAudio(); beep(880,.1,0,.1); } syncSound(); };
 
-    /* ---------- журнал ---------- */
+    /* журнал */
     function toast(msg,kind){
       const el=document.createElement('div'); el.className='toast '+(kind||''); el.textContent=msg;
       $('toasts').appendChild(el);
       setTimeout(()=>{ el.style.opacity='0'; el.style.transform='translateX(20px)'; setTimeout(()=>el.remove(),250); },3600);
     }
-    function addLogItem(text,className='',timestamp=Date.now()){
+    function addLogItem(text, className='', timestamp=Date.now()){
       const li=document.createElement('li');
-      li.className=className||'event-sys';
-      const time=new Date(timestamp).toLocaleTimeString('ru-RU');
-      li.innerHTML='<time>'+time+'</time>';
-      li.appendChild(document.createTextNode(text));
-      const nearBottom = eventsList.scrollHeight-eventsList.scrollTop-eventsList.clientHeight < 60;
+      li.className = className || 'event-sys';
+      const textSpan=document.createElement('span'); textSpan.textContent=text;
+      const timeSpan=document.createElement('span'); timeSpan.className='time';
+      const time=new Date(timestamp).toLocaleTimeString('ru-RU'); timeSpan.textContent=time;
+      li.appendChild(textSpan); li.appendChild(timeSpan);
       if(logFilter!=='all' && !li.classList.contains(logFilter)) li.style.display='none';
-      eventsList.appendChild(li);
-      entries.push({ts:timestamp,time,kind:li.className,text});
-      while(eventsList.children.length>300) eventsList.removeChild(eventsList.firstChild);
-      if(entries.length>300) entries.shift();
-      if(nearBottom && !logPaused) eventsList.scrollTop=eventsList.scrollHeight;
-      $('log-count').textContent=entries.length+' событий · автопрокрутка встаёт на паузу, когда читаешь выше';
-      $('f-last').textContent='последнее событие: '+time;
+      eventsList.prepend(li);
+      entries.unshift({ts:timestamp,time,kind:li.className,text});
+      while(eventsList.children.length>200) eventsList.lastChild.remove();
+      if(entries.length>200) entries.pop();
+      $('log-count').textContent = entries.length+' событий · новые сверху';
+      $('f-last').textContent = 'последнее событие: '+time;
     }
-    eventsList.addEventListener('scroll',()=>{
-      logPaused = eventsList.scrollHeight-eventsList.scrollTop-eventsList.clientHeight > 60;
-    });
     document.querySelectorAll('.f').forEach(f=>f.onclick=()=>{
       document.querySelectorAll('.f').forEach(x=>x.classList.remove('on'));
       f.classList.add('on'); logFilter=f.dataset.f;
-      [...eventsList.children].forEach(li=>{
-        li.style.display=(logFilter==='all'||li.classList.contains(logFilter))?'':'none';
-      });
+      [...eventsList.children].forEach(li=>{ li.style.display=(logFilter==='all'||li.classList.contains(logFilter))?'':'none'; });
     });
     $('log-export').onclick=()=>{
       const blob=new Blob([JSON.stringify(entries,null,2)],{type:'application/json'});
-      const a=document.createElement('a');
-      a.href=URL.createObjectURL(blob);
+      const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
       a.download='iot-log-'+new Date().toISOString().slice(0,19).replace(/[:T]/g,'-')+'.json';
-      a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),1000);
-      toast('Журнал выгружен','ok');
+      a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),1000); toast('Журнал выгружен','ok');
     };
 
-    /* ---------- авторизация ---------- */
+    /* авторизация */
     async function initAuth(){
       try{ const h=await fetch('/health').then(r=>r.json()); authRequired=!!h.authRequired; }
       catch{ authRequired=false; }
@@ -487,62 +477,51 @@
       getToken(true);
       try{ ws&&ws.close(); }catch{}
       try{ videoWs&&videoWs.close(); }catch{}
-      ws=null; videoWs=null; reconnectDelay=1000;
-      connectWs(); connectVideo(); restoreAlarms(); refreshDevices();
+      ws=null; videoWs=null; reconnectDelay=1000; videoReconnectDelay=1000;
+      connectWs(); connectVideoWs(); restoreAlarms(); refreshDevices(); refreshClips();
     };
 
-    /* ---------- WebSocket событий ---------- */
+    /* WebSocket событий */
     function connectWs(){
       const protocol = location.protocol==='https:'?'wss:':'ws:';
       const socket = new WebSocket(`${protocol}//${location.host}/ws/status?token=${encodeURIComponent(getToken())}`);
       ws = socket;
-      socket.onopen=()=>{
-        reconnectDelay=1000;
-        statusEl.textContent='✅ Подключено'; statusEl.className='connected';
-        addLogItem('WebSocket подключён');
-      };
-      socket.onmessage=(e)=>{
-        let data; try{ data=JSON.parse(e.data); }catch{ return; }
+      socket.onopen=()=>{ reconnectDelay=1000; statusEl.textContent='✅ Подключено к серверу'; statusEl.className='connected'; addLogItem('WebSocket подключён'); };
+      socket.onmessage=(event)=>{
+        let data; try{ data=JSON.parse(event.data); }catch(e){ console.error('Ошибка парсинга WS-сообщения:',e); return; }
         const ts=data.timestamp||Date.now();
 
         if(data.type==='BUTTON_PRESSED'){
           const p=$('press'); p.textContent='кнопка ESP: '+data.device; p.classList.add('hit');
           setTimeout(()=>p.classList.remove('hit'),900);
-          addLogItem('🔘 Кнопка нажата · '+data.device,'',ts); beep(660,.08,0,.08);
+          addLogItem(`🔘 Кнопка нажата (Устройство: ${data.device})`,'event-btn',ts); beep(660,.08,0,.08);
 
         } else if(data.type==='LED_STATE'){
           const on=String(data.state).toLowerCase()==='on';
           $('bulb').classList.toggle('on',on);
           $('led-state').textContent=on?'Светодиод включён':'Светодиод выключен';
-          addLogItem('💡 LED → '+String(data.state).toUpperCase(),'event-led',ts);
+          addLogItem(`💡 Подтверждение LED: ${(data.state??'?').toUpperCase()}`,'event-led',ts);
 
         } else if(data.type==='AUDIO_RECEIVED'){
+          const duration=(data.durationSec??0).toFixed(1);
+          addLogItem(`🎧 Получено аудио: ${duration} сек`,'event-audio',ts);
           $('audio-empty').style.display='none';
+          $('audio-info').textContent=`${data.fileName??'audio.wav'} • ${duration} сек • ${fmtBytes(data.sizeBytes??0)}${data.complete?'':' • неполная'}`;
           const player=$('audio-player'); player.style.display='block';
           player.src='/api/audio/latest?t='+ts+'&token='+encodeURIComponent(getToken());
           player.load(); player.play().catch(()=>{});
-          $('audio-meta').innerHTML=
-            `<span class="tag">${data.fileName||'запись'}</span>`+
-            `<span class="tag">${(data.durationSec||0).toFixed(1)} с</span>`+
-            `<span class="tag">${((data.sizeBytes||0)/1024).toFixed(0)} КБ</span>`+
-            `<span class="tag ${data.complete?'go':'stop'}">${data.complete?'полная':'неполная'}</span>`;
-          addLogItem('🔊 Аудио · '+(data.durationSec||0).toFixed(1)+' с'+(data.complete?'':' (неполное)'),'event-audio',ts);
-
-        } else if(data.type==='SERVER_MESSAGE'){
-          addLogItem('ℹ️ ['+data.level+'] '+data.message,'',ts);
 
         } else if(data.type==='VIDEO_STATUS'){
           $('cam-status').textContent=`Камера ${data.device}: ${data.online?'🟢 онлайн':'🔴 офлайн'}`+(data.recording?' • ⏺ идёт запись':'');
           $('rec').classList.toggle('show',!!data.recording);
-          addLogItem('📹 Камера '+data.device+': '+(data.online?'онлайн':'офлайн'),'event-video',ts);
+          addLogItem(`📹 Камера ${data.device}: ${data.online?'онлайн':'офлайн'}`,'event-video',ts);
 
         } else if(data.type==='RECORDING'){
-          if(data.event==='started'){ $('rec').classList.add('show'); addLogItem('⏺ Запись начата ('+data.device+')','event-video',ts); }
-          else{ $('rec').classList.remove('show');
-            addLogItem('⏹ Запись сохранена: '+(data.fileName||'?')+' · '+(data.durationSec||0).toFixed(1)+' с','event-video',ts); }
+          if(data.event==='started'){ $('rec').classList.add('show'); addLogItem(`⏺ Запись начата (${data.device})`,'event-video',ts); }
+          else{ $('rec').classList.remove('show'); addLogItem(`⏹ Запись сохранена: ${data.fileName??'?'} • ${(data.durationSec??0).toFixed(1)} сек`,'event-video',ts); }
 
         } else if(data.type==='ALARM'){
-          showAlarm(data); addLogItem('🚨 ТРЕВОГА от '+data.device,'event-err',ts); siren(false);
+          showAlarm(data); addLogItem(`🚨 ТРЕВОГА от ${data.device}`,'event-alarm',ts); siren(false);
 
         } else if(data.type==='ALARM_ACK'){
           if(data.state==='accepted'){ markAlarmAccepted(data.alarmId); addLogItem('✅ Тревога принята оператором','event-led',ts); beep(880,.12,0,.12); }
@@ -553,58 +532,117 @@
             $('alarm-title').textContent='🚨 ТРЕВОГА БЕЗ ОТВЕТА · '+data.waitingSec+' с';
             $('alarm-accept-btn').style.display='';
           }
-          addLogItem('🚨 Тревога без ответа '+data.waitingSec+' с ('+data.device+')','event-err',ts); siren(true);
+          addLogItem(`🚨 Тревога без ответа ${data.waitingSec} с (${data.device})`,'event-alarm',ts); siren(true);
 
         } else if(data.type==='DEVICE_STATUS'){
-          addLogItem((data.online?'🟢 ':'🔴 ')+data.device+(data.online?' онлайн':' офлайн'),'',ts);
-          refreshDevices();
+          addLogItem(`${data.online?'🟢':'🔴'} ${data.device} ${data.online?'онлайн':'офлайн'}`,'event-sys',ts); refreshDevices();
 
         } else if(data.type==='BOT_TELEMETRY'){
           $('bot-telemetry').textContent=`🔋 ${data.battery!=null?data.battery+'%':'—'} • ${data.moving?'🚗 едет':'⏹ стоит'} • L=${data.left} R=${data.right}`;
           $('bot-batt').innerHTML='🔋 <b>'+(data.battery!=null?data.battery+'%':'—')+'</b>';
-          const st=$('bot-state'); st.textContent=data.moving?'🚗 едет':'⏹ стоит';
-          st.className='tag '+(data.moving?'go':'stop');
+          const st=$('bot-state'); st.textContent=data.moving?'🚗 едет':'⏹ стоит'; st.className='tag '+(data.moving?'go':'stop');
+
+        } else if(data.type==='CLIP_SAVED'){
+          addLogItem(`🎞 Клип сохранён: ${data.name} (${fmtBytes(data.sizeBytes)})`,'event-video',ts);
+          refreshClips().then(()=>{ if(clipAutoplay) playClip(data.name); });
+
+        } else if(data.type==='SERVER_MESSAGE'){
+          addLogItem(`ℹ️ [${data.level}] ${data.message}`,'event-sys',ts);
+
+        } else {
+          addLogItem(`📩 ${JSON.stringify(data)}`,'event-sys',ts);
         }
       };
       socket.onerror=()=>{ try{ socket.close(); }catch{} };
       socket.onclose=(e)=>{
         if(ws!==socket) return;
-        if(e.code===1008){
-          statusEl.textContent='🔑 Неверный токен'; statusEl.className='disconnected';
-          getToken(true); setTimeout(connectWs,500); return;
-        }
-        statusEl.textContent=`❌ Соединение потеряно. Переподключение через ${reconnectDelay/1000}с…`;
+        if(e.code===1008){ statusEl.textContent='🔑 Неверный токен'; statusEl.className='disconnected'; getToken(true); setTimeout(connectWs,500); return; }
+        statusEl.textContent=`❌ Соединение потеряно. Переподключение через ${reconnectDelay/1000}с...`;
         statusEl.className='disconnected';
-        setTimeout(connectWs,reconnectDelay);
-        reconnectDelay=Math.min(reconnectDelay*2,15000);
+        setTimeout(connectWs,reconnectDelay); reconnectDelay=Math.min(reconnectDelay*2,15000);
       };
     }
 
-    /* ---------- тревога ---------- */
+    /* видеопоток */
+    function connectVideoWs(){
+      const protocol = location.protocol==='https:'?'wss:':'ws:';
+      const socket = new WebSocket(`${protocol}//${location.host}/ws/video?token=${encodeURIComponent(getToken())}`);
+      socket.binaryType='blob'; videoWs=socket;
+      const videoImg=$('video-img'), videoInfo=$('video-info');
+      let lastUrl=null;
+      socket.onopen=()=>{ videoReconnectDelay=1000; };
+      socket.onmessage=(event)=>{
+        if(event.data instanceof Blob){
+          if(lastUrl) URL.revokeObjectURL(lastUrl);
+          lastUrl=URL.createObjectURL(event.data);
+          videoImg.src=lastUrl; videoImg.style.display='block';
+          $('screen').classList.add('live');
+          videoInfo.textContent='🟢 Прямой эфир';
+        }
+      };
+      socket.onclose=(e)=>{
+        if(videoWs!==socket) return;
+        videoInfo.textContent='⚪ Нет сигнала'; $('screen').classList.remove('live'); videoImg.style.display='none';
+        if(e.code===1008){ getToken(true); setTimeout(connectVideoWs,500); return; }
+        setTimeout(connectVideoWs,videoReconnectDelay); videoReconnectDelay=Math.min(videoReconnectDelay*2,15000);
+      };
+      socket.onerror=()=>{ try{ socket.close(); }catch{} };
+    }
+    async function pollVideoStatus(){
+      try{
+        const s=await fetch('/api/video/status').then(r=>r.ok?r.json():null);
+        if(!s) return;
+        if(s.signal) $('video-info').textContent=`🟢 Сигнал • кадров: ${s.framesReceived} • зрителей: ${s.viewers} • дроп: ${s.framesDropped||0}`;
+        else{ $('video-info').textContent='⚪ Нет сигнала'; $('screen').classList.remove('live'); $('video-img').style.display='none'; }
+      }catch{}
+    }
+
+    /* LED */
+    async function sendLed(state){
+      const btnOn=$('btnOn'), btnOff=$('btnOff');
+      btnOn.disabled=true; btnOff.disabled=true;
+      $('led-state').textContent='Отправка команды…';
+      try{
+        const response=await fetch('/api/led',{method:'POST',headers:{'Content-Type':'application/json','X-App-Token':getToken()},body:JSON.stringify({state})});
+        if(response.status===401){ getToken(true); addLogItem('🔑 Неверный токен — введите заново','event-err'); return; }
+        const result=await response.json();
+        if(response.ok) addLogItem(`📤 Команда отправлена: ${state.toUpperCase()}`,'event-led');
+        else{ addLogItem(`⚠️ Ошибка сервера: ${result.error||response.statusText}`,'event-err'); $('led-state').textContent='Ошибка команды'; }
+      }catch{ addLogItem('⚠️ Ошибка сети при отправке команды','event-err'); $('led-state').textContent='Ошибка сети'; }
+      finally{ btnOn.disabled=false; btnOff.disabled=false; }
+    }
+
+    /* команды камере */
+    async function sendVideoCommand(cmd){
+      try{
+        const body={cmd}; if(cmd==='stream_start') body.fps=P.fps;
+        const r=await fetch('/api/video/command',{method:'POST',headers:{'Content-Type':'application/json','X-App-Token':getToken()},body:JSON.stringify(body)});
+        if(r.status===401){ getToken(true); addLogItem('🔑 Неверный токен','event-err'); return; }
+        if(!r.ok){ const e=await r.json().catch(()=>({})); addLogItem(`⚠️ ${e.error||r.statusText}`,'event-err'); return; }
+        addLogItem('📹 Команда камере: '+cmd+(body.fps?' @'+body.fps+'fps':''),'event-video');
+      }catch{ addLogItem('⚠️ Ошибка сети','event-err'); }
+    }
+
+    /* тревога */
     function showAlarm(a){
       currentAlarmId=a.alarmId;
-      const card=$('alarm-card');
-      card.classList.add('show'); card.classList.remove('accepted');
-      $('alarm-icon').textContent='🚨';
-      $('alarm-title').textContent='🚨 ТРЕВОГА';
+      const card=$('alarm-card'); card.classList.add('show'); card.classList.remove('accepted');
+      $('alarm-icon').textContent='🚨'; $('alarm-title').textContent='🚨 ТРЕВОГА';
       $('alarm-info').textContent=`${a.device} · ${new Date(a.receivedAt||a.timestamp||Date.now()).toLocaleTimeString('ru-RU')}`+
         (a.battery!=null?` · батарея ${a.battery}%`:'')+` · id ${a.alarmId}`;
       const b=$('alarm-accept-btn'); b.style.display=''; b.disabled=false;
     }
     function markAlarmAccepted(alarmId){
       if(alarmId!==currentAlarmId) return;
-      const card=$('alarm-card'); card.classList.add('accepted');
-      $('alarm-icon').textContent='✅';
-      $('alarm-title').textContent='✅ ТРЕВОГА ПРИНЯТА';
+      $('alarm-card').classList.add('accepted');
+      $('alarm-icon').textContent='✅'; $('alarm-title').textContent='✅ ТРЕВОГА ПРИНЯТА';
       $('alarm-accept-btn').style.display='none';
     }
     async function acceptAlarm(){
       if(!currentAlarmId) return;
       const btn=$('alarm-accept-btn'); btn.disabled=true;
       try{
-        const r=await fetch(`/api/alarms/${encodeURIComponent(currentAlarmId)}/accept`,{
-          method:'POST', headers:{'X-App-Token':getToken()}
-        });
+        const r=await fetch(`/api/alarms/${encodeURIComponent(currentAlarmId)}/accept`,{method:'POST',headers:{'X-App-Token':getToken()}});
         if(r.status===401){ getToken(true); addLogItem('🔑 Неверный токен','event-err'); btn.disabled=false; return; }
         if(!r.ok){ const e=await r.json().catch(()=>({})); toast(e.error||'Не удалось принять','err'); btn.disabled=false; }
       }catch{ toast('Ошибка сети','err'); btn.disabled=false; }
@@ -614,89 +652,29 @@
       try{
         const r=await fetch('/api/alarms/active',{headers:{'X-App-Token':getToken()}});
         if(!r.ok) return;
-        const list=await r.json();
-        if(list.length) showAlarm(list[0]);
+        const list=await r.json(); if(list.length) showAlarm(list[0]);
       }catch{}
     }
 
-    /* ---------- LED ---------- */
-    async function sendLed(state){
-      $('led-state').textContent='Отправка команды…';
-      try{
-        const r=await fetch('/api/led',{
-          method:'POST',
-          headers:{'Content-Type':'application/json','X-App-Token':getToken()},
-          body:JSON.stringify({state})
-        });
-        if(r.status===401){ getToken(true); addLogItem('🔑 Неверный токен','event-err'); return; }
-        if(!r.ok){ const e=await r.json().catch(()=>({})); $('led-state').textContent='Ошибка команды'; toast(e.error||'Ошибка','err'); }
-      }catch{ $('led-state').textContent='Ошибка сети'; }
-    }
-
-    /* ---------- видео ---------- */
-    function connectVideo(){
-      const protocol=location.protocol==='https:'?'wss:':'ws:';
-      const socket=new WebSocket(`${protocol}//${location.host}/ws/video?token=${encodeURIComponent(getToken())}`);
-      socket.binaryType='blob'; videoWs=socket;
-      socket.onmessage=(e)=>{
-        const url=URL.createObjectURL(e.data);
-        $('video-img').src=url; $('screen').classList.add('live');
-        if(lastVideoUrl) URL.revokeObjectURL(lastVideoUrl);
-        lastVideoUrl=url; framesCount++;
-      };
-      socket.onclose=(e)=>{
-        if(videoWs!==socket) return;
-        if(e.code===1008){ getToken(true); setTimeout(connectVideo,500); return; }
-        setTimeout(connectVideo,3000);
-      };
-      socket.onerror=()=>{ try{ socket.close(); }catch{} };
-    }
-    async function pollVideoStatus(){
-      try{
-        const s=await fetch('/api/video/status').then(r=>r.ok?r.json():null);
-        if(!s) return;
-        $('video-info').textContent = s.signal
-          ? `🟢 Сигнал • кадров: ${s.framesReceived} • зрителей: ${s.viewers} • дроп: ${s.framesDropped||0}`
-          : '⚪ Нет сигнала';
-        if(!s.signal) $('screen').classList.remove('live');
-      }catch{}
-    }
-    async function sendVideoCommand(cmd){
-      try{
-        const body={cmd}; if(cmd==='stream_start') body.fps=P.fps;
-        const r=await fetch('/api/video/command',{
-          method:'POST',
-          headers:{'Content-Type':'application/json','X-App-Token':getToken()},
-          body:JSON.stringify(body)
-        });
-        if(r.status===401){ getToken(true); addLogItem('🔑 Неверный токен','event-err'); return; }
-        if(!r.ok){ const e=await r.json().catch(()=>({})); addLogItem('⚠️ '+(e.error||r.statusText),'event-err'); return; }
-        addLogItem('📹 Команда камере: '+cmd+(body.fps?' @'+body.fps+'fps':''),'event-video');
-      }catch{ addLogItem('⚠️ Ошибка сети','event-err'); }
-    }
-
-    /* ---------- устройства ---------- */
-    function renderDevices(list){
-      const box=$('devices'); box.innerHTML='';
-      if(!list.length){ box.innerHTML='<div class="empty">Ожидание heartbeat…</div>'; return; }
-      list.forEach(d=>{
-        const el=document.createElement('div'); el.className='dev';
-        el.innerHTML=`<i class="dot ${d.online?'on':'off'}"></i>`+
-          `<div class="nm"><b></b><span>${d.online?'онлайн':'офлайн'} · ${new Date(d.lastSeenAt).toLocaleTimeString('ru-RU')}</span></div>`+
-          (d.battery!=null?`<div class="batt"><div class="shell"><div class="lvl ${d.battery<25?'low':''}" style="width:${Math.max(0,Math.min(100,d.battery))}%"></div></div><small>${d.battery}%</small></div>`:'');
-        el.querySelector('b').textContent=d.device;
-        box.appendChild(el);
-      });
-    }
+    /* устройства */
     async function refreshDevices(){
       try{
         const r=await fetch('/api/devices',{headers:{'X-App-Token':getToken()}});
         if(!r.ok) return;
-        renderDevices(await r.json());
+        const list=await r.json(), box=$('devices'); box.innerHTML='';
+        if(!list.length){ box.innerHTML='<div class="empty">Ожидание heartbeat…</div>'; return; }
+        list.forEach(d=>{
+          const el=document.createElement('div'); el.className='dev';
+          el.innerHTML=`<i class="dot ${d.online?'on':'off'}"></i>`+
+            `<div class="nm"><b></b><span>${d.online?'онлайн':'офлайн'} · ${new Date(d.lastSeenAt).toLocaleTimeString('ru-RU')}</span></div>`+
+            (d.battery!=null?`<div class="batt"><div class="shell"><div class="lvl ${d.battery<25?'low':''}" style="width:${Math.max(0,Math.min(100,d.battery))}%"></div></div><small>${d.battery}%</small></div>`:'');
+          el.querySelector('b').textContent=d.device;
+          box.appendChild(el);
+        });
       }catch{}
     }
 
-    /* ---------- бот ---------- */
+    /* бот */
     function bars(l,r){
       $('m-l').textContent=l; $('m-r').textContent=r;
       const set=(el,v)=>{ const w=Math.abs(v)/2; el.style.width=w+'%'; el.style.left=v>=0?'50%':(50-w)+'%'; el.classList.toggle('rev',v<0); };
@@ -704,13 +682,9 @@
     }
     async function drive(left,right,ttlMs=1000,quiet=false){
       try{
-        const r=await fetch('/api/bot/drive',{
-          method:'POST',
-          headers:{'Content-Type':'application/json','X-App-Token':getToken()},
-          body:JSON.stringify({left,right,ttlMs})
-        });
+        const r=await fetch('/api/bot/drive',{method:'POST',headers:{'Content-Type':'application/json','X-App-Token':getToken()},body:JSON.stringify({left,right,ttlMs})});
         if(r.status===401){ getToken(true); stopJoy(); addLogItem('🔑 Неверный токен','event-err'); return; }
-        if(!r.ok){ const e=await r.json().catch(()=>({})); if(!quiet) addLogItem('⚠️ '+(e.error||r.statusText),'event-err'); return; }
+        if(!r.ok){ const e=await r.json().catch(()=>({})); if(!quiet) addLogItem(`⚠️ ${e.error||r.statusText}`,'event-err'); return; }
         const c=await r.json();
         $('bot-info').textContent=`cmd#${c.cmdId} • L=${c.left} R=${c.right} • TTL ${c.ttlMs} мс`;
         if(!quiet){ bars(c.left,c.right); addLogItem(`🤖 Команда #${c.cmdId}: L=${c.left} R=${c.right}`,'event-bot'); }
@@ -736,8 +710,7 @@
       if(!joyActive) return;
       joyActive=false; clearInterval(joyTimer); joyTimer=null;
       joyX=0; joyY=0; outL=0; outR=0;
-      $('joy-knob').style.transform='translate(0,0)';
-      $('joy-pad').classList.remove('live');
+      $('joy-knob').style.transform='translate(0,0)'; $('joy-pad').classList.remove('live');
       bars(0,0); drive(0,0,P.ttl,false);
     }
     function initJoystick(){
@@ -757,8 +730,7 @@
         try{ pad.setPointerCapture(e.pointerId); }catch{}
         joyPid=e.pointerId; joyActive=true; pad.classList.add('live');
         upd(e); sendJoy();
-        clearInterval(joyTimer);
-        joyTimer=setInterval(sendJoy,Math.round(1000/P.rate));
+        clearInterval(joyTimer); joyTimer=setInterval(sendJoy,Math.round(1000/P.rate));
       });
       pad.addEventListener('pointermove',e=>{ if(joyActive&&e.pointerId===joyPid) upd(e); });
       pad.addEventListener('pointerup',stopJoy);
@@ -766,18 +738,18 @@
       pad.addEventListener('lostpointercapture',stopJoy);
     }
     async function emergencyStop(){
-    stopJoy(); outL = 0; outR = 0; bars(0,0);
-    try{
-        const r = await fetch('/api/bot/estop', { method:'POST', headers:{'X-App-Token':getToken()} });
+      stopJoy(); outL=0; outR=0; bars(0,0);
+      try{
+        const r=await fetch('/api/bot/estop',{method:'POST',headers:{'X-App-Token':getToken()}});
         if(r.status===401){ getToken(true); addLogItem('🔑 Неверный токен','event-err'); return; }
-        if(!r.ok){ const e=await r.json().catch(()=>({})); addLogItem('⚠️ '+(e.error||r.statusText),'event-err'); return; }
-        const c = await r.json();
-        $('bot-info').textContent = `E-STOP cmd#${c.cmdId} • стоп`;
-        addLogItem('🛑 E-STOP: аварийная остановка','event-err');
-        toast('E-STOP отправлен','ok');
-    }catch{ addLogItem('⚠️ Ошибка сети','event-err'); }
-}
-$('estop').onclick = emergencyStop;
+        if(!r.ok){ const e=await r.json().catch(()=>({})); addLogItem(`⚠️ ${e.error||r.statusText}`,'event-err'); return; }
+        const c=await r.json();
+        $('bot-info').textContent=`E-STOP cmd#${c.cmdId} • стоп`;
+        addLogItem('🛑 E-STOP: аварийная остановка','event-err'); toast('E-STOP отправлен','ok');
+      }catch{ addLogItem('⚠️ Ошибка сети','event-err'); }
+    }
+    $('estop').onclick=emergencyStop;
+    window.addEventListener('blur',()=>{ if(P.autostop) stopJoy(); });
     document.addEventListener('visibilitychange',()=>{ if(document.hidden&&P.autostop) stopJoy(); });
     window.addEventListener('pagehide',()=>{
       if(!joyActive) return;
@@ -787,7 +759,93 @@ $('estop').onclick = emergencyStop;
       }catch{}
     });
 
-    /* ---------- параметры ---------- */
+    /* клипы */
+    function fmtBytes(b){
+      if(b>=1073741824) return (b/1073741824).toFixed(2)+' ГБ';
+      if(b>=1048576) return (b/1048576).toFixed(1)+' МБ';
+      return Math.round(b/1024)+' КБ';
+    }
+    function clipUrl(name){ return '/api/video/clips/'+encodeURIComponent(name)+'?token='+encodeURIComponent(getToken()); }
+    async function refreshClips(){
+      try{
+        const r=await fetch('/api/video/clips',{headers:{'X-App-Token':getToken()}});
+        if(r.status===401){ getToken(true); return; }
+        if(!r.ok) return;
+        clipsData=await r.json();
+        const pct=clipsData.budgetBytes?Math.min(100,clipsData.usageBytes/clipsData.budgetBytes*100):0;
+        const bar=$('clip-usage'); bar.style.width=pct+'%'; bar.classList.toggle('hot',pct>80);
+        $('clip-usage-text').textContent=fmtBytes(clipsData.usageBytes)+' / '+fmtBytes(clipsData.budgetBytes);
+        const sel=$('clip-device'), keep=sel.value;
+        const devices=[...new Set(clipsData.clips.map(c=>c.device))].sort();
+        sel.innerHTML='<option value="">все устройства</option>'+devices.map(d=>`<option value="${d}">${d}</option>`).join('');
+        sel.value=devices.includes(keep)?keep:'';
+        renderClips();
+      }catch{}
+    }
+    function renderClips(){
+      const q=$('clip-search').value.trim().toLowerCase();
+      const dev=$('clip-device').value, sort=$('clip-sort').value;
+      let list=clipsData.clips.filter(c=>(!dev||c.device===dev)&&(!q||c.name.toLowerCase().includes(q)||c.device.toLowerCase().includes(q)));
+      const cmp={new:(a,b)=>b.savedAt-a.savedAt,old:(a,b)=>a.savedAt-b.savedAt,big:(a,b)=>b.sizeBytes-a.sizeBytes,long:(a,b)=>(b.durationSec||0)-(a.durationSec||0)}[sort];
+      list=list.slice().sort(cmp);
+      const box=$('clip-list'); box.innerHTML='';
+      $('clip-count').textContent=`${list.length} из ${clipsData.clips.length} клипов`;
+      if(!list.length){ box.innerHTML='<div class="empty">Ничего не найдено</div>'; return; }
+      list.forEach(c=>{
+        const el=document.createElement('div');
+        el.className='clip'+(c.name===playingClip?' playing':'');
+        const dur=c.durationSec!=null?c.durationSec.toFixed(1)+' с · ':'';
+        el.innerHTML=`<div class="info"><b></b><span>${c.device} · ${dur}${fmtBytes(c.sizeBytes)} · ${new Date(c.savedAt).toLocaleString('ru-RU')}</span></div>`+
+          `<div class="acts"><button class="play" title="Воспроизвести">▶</button><a class="dl" download title="Скачать">⬇</a><button class="del" title="Удалить">🗑</button></div>`;
+        el.querySelector('b').textContent=c.name;
+        el.querySelector('.play').onclick=()=>playClip(c.name);
+        const dl=el.querySelector('.dl'); dl.href=clipUrl(c.name); dl.download=c.name;
+        el.querySelector('.del').onclick=()=>deleteClip(c.name);
+        box.appendChild(el);
+      });
+    }
+    function playClip(name){
+      playingClip=name;
+      const v=$('clip-player'), fb=$('clip-fallback');
+      $('clip-player-box').style.display='block';
+      fb.style.display='none'; v.style.display='block';
+      const url=clipUrl(name);
+      $('clip-download').href=url; $('clip-download').download=name;
+      v.src=url; v.load();
+      if(clipAutoplay) v.play().catch(()=>{});
+      renderClips(); addLogItem('▶ Воспроизведение клипа '+name,'event-video');
+    }
+    async function deleteClip(name){
+      if(!confirm('Удалить клип '+name+'?')) return;
+      try{
+        const r=await fetch('/api/video/clips/'+encodeURIComponent(name),{method:'DELETE',headers:{'X-App-Token':getToken()}});
+        if(r.status===401){ getToken(true); return; }
+        if(!r.ok){ const e=await r.json().catch(()=>({})); toast(e.error||'Не удалось удалить','err'); return; }
+        if(playingClip===name){ $('clip-player').pause(); $('clip-player-box').style.display='none'; playingClip=null; }
+        addLogItem('🗑 Клип удалён: '+name,'event-video'); toast('Клип удалён','ok'); refreshClips();
+      }catch{ toast('Ошибка сети','err'); }
+    }
+    function initClips(){
+      $('clip-search').oninput=renderClips;
+      $('clip-sort').onchange=renderClips;
+      $('clip-device').onchange=renderClips;
+      $('clip-refresh').onclick=()=>{ refreshClips(); toast('Список обновлён','ok'); };
+      $('clip-close').onclick=()=>{ $('clip-player').pause(); $('clip-player-box').style.display='none'; playingClip=null; renderClips(); };
+      setSwitch('clip-autoplay',clipAutoplay);
+      $('clip-autoplay').onclick=()=>{
+        clipAutoplay=!clipAutoplay;
+        localStorage.setItem('iot.clipAutoplay',clipAutoplay?'1':'0');
+        setSwitch('clip-autoplay',clipAutoplay);
+      };
+      $('clip-player').onerror=()=>{
+        $('clip-player').style.display='none';
+        const fb=$('clip-fallback'); fb.style.display='block';
+        fb.textContent='Браузер не умеет проигрывать этот формат (MJPEG/AVI). Скачай файл кнопкой ниже — это нормально для ESP32-CAM.';
+      };
+      refreshClips();
+    }
+
+    /* параметры */
     function bindRange(id,key,label,fmt){
       const el=$(id); el.value=P[key];
       $(label).textContent=fmt?fmt(P[key]):P[key];
@@ -812,16 +870,12 @@ $('estop').onclick = emergencyStop;
     $('p-reset').onclick=()=>{
       P={...DEFAULTS}; saveParams();
       const map={'p-speed':['speed','v-speed'],'p-ttl':['ttl','v-ttl'],'p-dz':['dz','v-dz'],'p-fps':['fps','v-fps'],'p-rate':['rate','v-rate']};
-      Object.keys(map).forEach(id=>{
-        const [key,lab]=map[id]; $(id).value=P[key];
-        $(lab).textContent = key==='rate' ? P[key]+' Гц' : P[key];
-      });
-      setSwitch('p-ramp',P.ramp); setSwitch('p-invert',P.invert);
-      setSwitch('p-autostop',P.autostop); setSwitch('p-sound',P.sound);
+      Object.keys(map).forEach(id=>{ const [key,lab]=map[id]; $(id).value=P[key]; $(lab).textContent=key==='rate'?P[key]+' Гц':P[key]; });
+      setSwitch('p-ramp',P.ramp); setSwitch('p-invert',P.invert); setSwitch('p-autostop',P.autostop); setSwitch('p-sound',P.sound);
       syncSound(); toast('Параметры сброшены','ok');
     };
 
-    /* ---------- здоровье сервера ---------- */
+    /* здоровье сервера */
     async function pollHealth(){
       try{
         const h=await fetch('/health').then(r=>r.ok?r.json():null);
@@ -830,24 +884,24 @@ $('estop').onclick = emergencyStop;
         $('c-mqtt').textContent=h.mqttConnected?'онлайн':'офлайн';
         $('c-clients').textContent=h.wsClients;
         $('c-audio').textContent=h.audioSessionActive?'запись':'—';
-      }catch{
-        $('d-mqtt').className='dot off'; $('c-mqtt').textContent='нет связи';
-      }
+      }catch{ $('d-mqtt').className='dot off'; $('c-mqtt').textContent='нет связи'; }
     }
+
+    syncSound(); bars(0,0);
     setInterval(()=>{ $('f-uptime').textContent='сессия: '+Math.round((Date.now()-startedAt)/1000)+' с'; },1000);
     setInterval(pollHealth,5000);
     setInterval(pollVideoStatus,2000);
     setInterval(refreshDevices,15000);
 
-    /* ---------- запуск ---------- */
-    syncSound(); bars(0,0);
-
     initAuth().then(() => {
         connectWs();
-        connectVideo();
+        connectVideoWs();
         restoreAlarms();
         refreshDevices();
         initJoystick();
+        initClips();
+        pollHealth();
+        pollVideoStatus();
     });
 </script>
 </body>

@@ -34,6 +34,11 @@ object AppConfig {
     // Видео
     val videoSignalTimeoutMs: Long = env("VIDEO_SIGNAL_TIMEOUT_MS")?.toLongOrNull() ?: 3000L
 
+    // Клипы с камеры
+    val clipDir: String = env("CLIP_DIR") ?: "clips"
+    val clipMaxBytes: Long = env("CLIP_MAX_BYTES")?.toLongOrNull() ?: 32L * 1024 * 1024
+    val clipBudgetBytes: Long = env("CLIP_BUDGET_BYTES")?.toLongOrNull() ?: 512L * 1024 * 1024
+
     // Liveness (таймаут перехода браслета в офлайн)
     val deviceOfflineTimeoutMs: Long = env("DEVICE_OFFLINE_TIMEOUT_MS")?.toLongOrNull() ?: 45_000L
 
@@ -48,5 +53,7 @@ object AppConfig {
                 "mqttAuth=${mqttUser != null && mqttPassword != null} " +
                 "tokenGuard=${appToken != null} audioDir=$audioDir " +
                 "offlineTimeout=${deviceOfflineTimeoutMs}ms " +
-                "botCmdTtl=${botCmdTtlMs}ms botMaxSpeed=$botMaxSpeed"
+                "botCmdTtl=${botCmdTtlMs}ms botMaxSpeed=$botMaxSpeed " +
+                "clipDir=$clipDir clipMax=${clipMaxBytes / (1024 * 1024)}MB " +
+                "clipBudget=${clipBudgetBytes / (1024 * 1024)}MB"
 }

@@ -23,7 +23,6 @@ sealed class WsEvent {
 
 /**
  * Событие: на ESP32 нажата кнопка.
- * Пример JSON: {"type":"BUTTON_PRESSED","device":"esp32-hall","timestamp":1710000000}
  */
 @Serializable
 @SerialName("BUTTON_PRESSED")
@@ -34,7 +33,6 @@ data class ButtonPressedEvent(
 
 /**
  * Событие: фактическое состояние светодиода на ESP32.
- * Пример JSON: {"type":"LED_STATE","state":"on","timestamp":1710000000}
  */
 @Serializable
 @SerialName("LED_STATE")
@@ -45,7 +43,6 @@ data class LedStateEvent(
 
 /**
  * Событие: ошибка или информационное сообщение.
- * Пример JSON: {"type":"SERVER_MESSAGE","level":"INFO","message":"Connected"}
  */
 @Serializable
 @SerialName("SERVER_MESSAGE")
@@ -56,7 +53,6 @@ data class ServerMessageEvent(
 
 /**
  * Событие: сервер собрал и сохранил новую аудиозапись.
- * Пример JSON: {"type":"AUDIO_RECEIVED","fileName":"audio_1764...wav","durationSec":3.0,"sizeBytes":96000,"timestamp":...,"complete":true}
  */
 @Serializable
 @SerialName("AUDIO_RECEIVED")
@@ -70,7 +66,6 @@ data class AudioReceivedEvent(
 
 /**
  * Событие: телеметрия/статус видеокамеры (раз в 10 секунд).
- * Пример JSON: {"type":"VIDEO_STATUS","device":"cam1","online":true,"recording":false,"freeMb":1024,"timestamp":1710000000}
  */
 @Serializable
 @SerialName("VIDEO_STATUS")
@@ -84,7 +79,6 @@ data class VideoStatusEvent(
 
 /**
  * Событие: старт или завершение записи видеофайла на камере.
- * Пример JSON: {"type":"RECORDING","device":"cam1","event":"stopped","fileName":"rec_1.mp4","durationSec":5.0,"sizeBytes":240000,"timestamp":1710000000}
  */
 @Serializable
 @SerialName("RECORDING")
@@ -144,6 +138,17 @@ data class BotTelemetryEvent(
     val uptimeMs: Long? = null,
     val timestamp: Long = System.currentTimeMillis()
 ) : WsEvent()
+
+@Serializable
+@SerialName("CLIP_SAVED")
+data class ClipSavedEvent(
+    val device: String,
+    val name: String,
+    val sizeBytes: Long,
+    val durationSec: Double? = null,
+    val timestamp: Long = System.currentTimeMillis()
+) : WsEvent()
+
 /**
  * Единый JSON-форматтер.
  */
