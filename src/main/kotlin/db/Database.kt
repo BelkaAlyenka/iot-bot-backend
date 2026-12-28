@@ -111,6 +111,12 @@ object Database {
         }
     }
 
+    /** Как io(), но не глотает ошибки: репозиторий сам решает, что делать. */
+    suspend fun <T> require(block: (Connection) -> T): T {
+        val source = ds ?: throw IllegalStateException("БД недоступна")
+        return withContext(Dispatchers.IO) { source.connection.use(block) }
+    }
+
     fun close() {
         closed = true
         scope.cancel()
