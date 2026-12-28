@@ -22,6 +22,13 @@ object AppConfig {
     val mqttClientId: String = env("MQTT_CLIENT_ID") ?: "iot-backend-1"
     val mqttCleanSession: Boolean = env("MQTT_CLEAN_SESSION")?.toBooleanStrictOrNull() ?: false
 
+    // База данных (выключена по умолчанию — приложение работает и без неё)
+    val dbEnabled: Boolean = env("DB_ENABLED")?.toBooleanStrictOrNull() ?: false
+    val dbUrl: String = env("DB_URL") ?: "jdbc:postgresql://localhost:5432/iot"
+    val dbUser: String = env("DB_USER") ?: "iot"
+    val dbPassword: String = env("DB_PASSWORD") ?: "iot"
+    val dbPoolSize: Int = env("DB_POOL_SIZE")?.toIntOrNull() ?: 5
+
     // Alarms & Timeouts
     val alarmEscalationTimeoutMs: Long = env("ALARM_ESCALATION_TIMEOUT_MS")?.toLongOrNull() ?: 60_000L
 
@@ -51,6 +58,7 @@ object AppConfig {
         "port=$port host=$host broker=$brokerUrl prefix=$topicPrefix " +
                 "clientId=$mqttClientId cleanSession=$mqttCleanSession " +
                 "mqttAuth=${mqttUser != null && mqttPassword != null} " +
+                "db=${if (dbEnabled) dbUrl else "off"} " +
                 "tokenGuard=${appToken != null} audioDir=$audioDir " +
                 "offlineTimeout=${deviceOfflineTimeoutMs}ms " +
                 "botCmdTtl=${botCmdTtlMs}ms botMaxSpeed=$botMaxSpeed " +

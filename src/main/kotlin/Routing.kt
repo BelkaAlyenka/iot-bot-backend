@@ -1,15 +1,24 @@
-package io.github.belkaalyenka
+package io.github.belkaalyenka.routes
 
+import io.github.belkaalyenka.ErrorResponse
+import io.github.belkaalyenka.HealthResponse
+import io.github.belkaalyenka.LedRequest
+import io.github.belkaalyenka.LedResponse
+import io.github.belkaalyenka.alarm.AlarmRepository
 import io.github.belkaalyenka.audio.AudioCollector
 import io.github.belkaalyenka.audio.AudioStorage
+import io.github.belkaalyenka.bot.botRoutes
 import io.github.belkaalyenka.config.AppConfig
+import io.github.belkaalyenka.db.Database
+import io.github.belkaalyenka.device.deviceRoutes
 import io.github.belkaalyenka.mqtt.MqttService
 import io.github.belkaalyenka.security.isAuthorized
+import io.github.belkaalyenka.video.clipRoutes
+import io.github.belkaalyenka.video.videoRoutes
 import io.github.belkaalyenka.ws.WebSocketHub
 import io.github.belkaalyenka.ws.event.LedStateEvent
 import io.ktor.http.*
 import io.ktor.server.http.content.*
-import io.ktor.server.plugins.ContentTransformationException
 import io.ktor.server.request.*
 import io.ktor.server.response.*
 import io.ktor.server.routing.*
@@ -17,20 +26,18 @@ import io.ktor.server.websocket.*
 import io.ktor.websocket.*
 import kotlinx.coroutines.CancellationException
 import org.slf4j.LoggerFactory
-import io.github.belkaalyenka.video.videoRoutes
-import io.github.belkaalyenka.video.clipRoutes
-import io.github.belkaalyenka.alarm.alarmRoutes
-import io.github.belkaalyenka.bot.botRoutes
-import io.github.belkaalyenka.device.deviceRoutes
 
 private val logger = LoggerFactory.getLogger("Routes")
 
-fun Route.routes() {
+fun Route.routes(alarms: AlarmRepository) {
 
     staticResources("/", "static")
 
     get("/health") {
         val mqtt = MqttService.isConnected()
+        val db = Database.isConnected()
+        val healthy = mqtt && (!AppConfig.dbEnabled || db)
+
         call.respond(
             HealthResponse(
                 status = if (mqtt) "OK" else "DEGRADED",
@@ -109,7 +116,7 @@ fun Route.routes() {
     }
     videoRoutes()
     clipRoutes()
-    alarmRoutes()
+    alarmRoutes(alarms)
     deviceRoutes()
     botRoutes()
 }

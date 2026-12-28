@@ -1,8 +1,8 @@
 package io.github.belkaalyenka.mqtt
 
 import io.github.belkaalyenka.alarm.Alarm
-import io.github.belkaalyenka.alarm.AlarmRegistry
-import io.github.belkaalyenka.alarm.STATE_RECEIVED
+import io.github.belkaalyenka.alarm.AlarmRepository
+import io.github.belkaalyenka.alarm.AlarmState
 import io.github.belkaalyenka.audio.AudioCollector
 import io.github.belkaalyenka.bot.BotController
 import io.github.belkaalyenka.bot.DriveCommand
@@ -41,7 +41,6 @@ object MqttService {
     private const val CONNECTION_TIMEOUT_SEC = 10
     private const val KEEP_ALIVE_INTERVAL_SEC = 20
 
-    // Удалили старую const val BROKER_URL, оставили только чтение из AppConfig:
     private val BROKER_URL = AppConfig.brokerUrl
     private val TOPIC_PREFIX = AppConfig.topicPrefix
     private val TOPIC_LED = "$TOPIC_PREFIX/led"
@@ -59,16 +58,16 @@ object MqttService {
 
     private val clientId = AppConfig.mqttClientId
     private lateinit var client: MqttClient
+    private lateinit var alarms: AlarmRepository
 
     private val eventChannel = Channel<Pair<String, ByteArray>>(Channel.UNLIMITED)
     private val scope = CoroutineScope(Dispatchers.Default + SupervisorJob())
 
-    fun start() {
+    fun start(alarms: AlarmRepository) {
+        this.alarms = alarms
         startEventProcessor()
         startStaleSessionSweeper()
         startBotWatchdog()
-
-        client = MqttClient(BROKER_URL, clientId, MemoryPersistence())
 
         client = MqttClient(BROKER_URL, clientId, MemoryPersistence())
 
@@ -103,7 +102,6 @@ object MqttService {
             AppConfig.mqttUser?.let { userName = it }
             AppConfig.mqttPassword?.let { password = it.toCharArray() }
 
-            // Включаем TLS/SSL для защищённых соединений
             if (BROKER_URL.startsWith("ssl://", ignoreCase = true)) {
                 socketFactory = javax.net.ssl.SSLSocketFactory.getDefault()
             }
@@ -153,7 +151,6 @@ object MqttService {
         }
     }
 
-    // 2. Периодическая очистка зависших сессий каждые 5 секунд
     private fun startStaleSessionSweeper() {
         scope.launch {
             while (isActive) {
@@ -162,7 +159,7 @@ object MqttService {
                 DeviceRegistry.sweepOffline().forEach {
                     WebSocketHub.broadcast(DeviceStatusEvent(it.device, false, it.battery, it.lastSeenAt))
                 }
-                AlarmRegistry.unattendedForEscalation(AppConfig.alarmEscalationTimeoutMs).forEach { alarm ->
+                alarms.unattended(AppConfig.alarmEscalationTimeoutMs).forEach { alarm ->
                     val waiting = (System.currentTimeMillis() - alarm.receivedAt) / 1000
                     logger.warn("🚨 ЭСКАЛАЦИЯ: тревога ${alarm.alarmId} без ответа ${waiting}с")
                     WebSocketHub.broadcast(AlarmEscalationEvent(alarm.alarmId, alarm.device, waiting))
@@ -170,7 +167,6 @@ object MqttService {
             }
         }
     }
-
 
     private suspend fun handleMqttMessage(topic: String, payload: ByteArray) {
         try {
@@ -188,14 +184,12 @@ object MqttService {
                     val text = String(payload, Charsets.UTF_8)
                     val json = Json.parseToJsonElement(text).jsonObject
                     when (json["type"]?.jsonPrimitive?.contentOrNull) {
-                        // 3. Передаём метаданные сессии (chunks, id, device)
                         "start" -> AudioCollector.onStart(
                             sampleRate = json["rate"]?.jsonPrimitive?.intOrNull ?: 16000,
                             expected = json["chunks"]?.jsonPrimitive?.intOrNull,
                             id = json["id"]?.jsonPrimitive?.contentOrNull,
                             device = json["device"]?.jsonPrimitive?.contentOrNull
                         )
-                        // 4. Передаём флаг целостности complete в WebSocket-событие
                         "end" -> {
                             val saved = AudioCollector.onEnd()
                             if (saved != null) {
@@ -250,18 +244,17 @@ object MqttService {
                         device = json["device"]?.jsonPrimitive?.contentOrNull ?: "bracelet?",
                         battery = json["battery"]?.jsonPrimitive?.intOrNull,
                         receivedAt = System.currentTimeMillis(),
-                        state = STATE_RECEIVED
+                        state = AlarmState.RECEIVED
                     )
-                    if (AlarmRegistry.register(alarm)) {
+                    if (alarms.register(alarm)) {
                         WebSocketHub.broadcast(AlarmEvent(alarm.alarmId, alarm.device, alarm.battery, alarm.receivedAt))
                         try {
-                            publishAlarmAck(alarm.alarmId, STATE_RECEIVED)
+                            publishAlarmAck(alarm.alarmId, AlarmState.RECEIVED.wire)
                         } catch (e: Exception) {
                             logger.warn("⚠️ Не удалось отправить received-ack: ${e.message}")
                         }
                     }
                 }
-
 
                 TOPIC_STATUS -> {
                     val json = Json.parseToJsonElement(String(payload, Charsets.UTF_8)).jsonObject
@@ -331,7 +324,6 @@ object MqttService {
         }
     }
 
-    // 5. Метод проверки статуса подключения (например, для /health эндпоинта)
     fun isConnected(): Boolean = ::client.isInitialized && client.isConnected
 
     suspend fun publishLedState(state: String) = withContext(Dispatchers.IO) {

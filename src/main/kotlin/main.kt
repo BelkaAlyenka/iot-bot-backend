@@ -1,7 +1,10 @@
 package io.github.belkaalyenka
 
 import io.github.belkaalyenka.config.AppConfig
+import io.github.belkaalyenka.db.Database
 import io.github.belkaalyenka.mqtt.MqttService
+import io.github.belkaalyenka.alarm.*
+import io.github.belkaalyenka.routes.routes
 import io.ktor.serialization.kotlinx.json.*
 import io.ktor.server.application.*
 import io.ktor.server.engine.*
@@ -15,10 +18,18 @@ import kotlin.time.Duration.Companion.seconds
 private val logger = LoggerFactory.getLogger("Application")
 
 fun main() {
-    val server = embeddedServer(Netty, port = AppConfig.port, host = AppConfig.host) {
-        monitor.subscribe(ApplicationStarted) { MqttService.start() }
-        monitor.subscribe(ApplicationStopping) { MqttService.stop() }
+    Database.init()
 
+    val alarms: AlarmRepository =
+        if (AppConfig.dbEnabled) FallbackAlarmRepository(PostgresAlarmRepository(), InMemoryAlarmRepository())
+        else InMemoryAlarmRepository()
+
+    val server = embeddedServer(Netty, port = AppConfig.port, host = AppConfig.host) {
+        monitor.subscribe(ApplicationStarted) { MqttService.start(alarms) }
+        monitor.subscribe(ApplicationStopping) {
+            MqttService.stop()
+            Database.close()
+        }
         install(ContentNegotiation) { json() }
         install(WebSockets) {
             pingPeriod = 15.seconds
@@ -26,17 +37,12 @@ fun main() {
             maxFrameSize = 64 * 1024L
             masking = false
         }
-        routing { routes() }
+        routing { routes(alarms) }
     }
 
     logger.info("⚙️ Конфиг: ${AppConfig.describe()}")
-
-    Runtime.getRuntime().addShutdownHook(Thread {
-        server.stop(1000, 5000)
-    })
-
+    Runtime.getRuntime().addShutdownHook(Thread { server.stop(1000, 5000) })
     server.start(wait = true)
 }
-
 
 
