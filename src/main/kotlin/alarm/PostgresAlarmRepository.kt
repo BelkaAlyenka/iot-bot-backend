@@ -43,6 +43,14 @@ class PostgresAlarmRepository : AlarmRepository {
         if (state == null) AcceptOutcome.NOT_FOUND else AcceptOutcome.ALREADY_ACCEPTED
     }
 
+    override suspend fun purgeAccepted(days: Int): Int = Database.require { conn ->
+        conn.prepareStatement(
+            "DELETE FROM alarms WHERE state = ? AND accepted_at < now() - (?::int * interval '1 day')"
+        ).use { ps ->
+            ps.setString(1, AlarmState.ACCEPTED.wire); ps.setInt(2, days); ps.executeUpdate()
+        }
+    }
+
     override suspend fun active(): List<Alarm> = Database.require { conn ->
         conn.prepareStatement("$SELECT WHERE state <> ? ORDER BY received_at DESC").use { ps ->
             ps.setString(1, AlarmState.ACCEPTED.wire)

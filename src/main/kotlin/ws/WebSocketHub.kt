@@ -1,5 +1,6 @@
 package io.github.belkaalyenka.ws
 
+import io.github.belkaalyenka.event.EventLog
 import io.ktor.websocket.WebSocketSession
 import io.ktor.websocket.send
 import io.github.belkaalyenka.ws.event.WsEvent
@@ -31,6 +32,7 @@ object WebSocketHub {
      */
     suspend fun broadcast(event: WsEvent) = coroutineScope {
         val message = event.toJson()
+        EventLog.offer(message)
 
         sessions.forEach { session ->
             launch {

@@ -4,6 +4,10 @@ import io.github.belkaalyenka.config.AppConfig
 import io.github.belkaalyenka.db.Database
 import io.github.belkaalyenka.mqtt.MqttService
 import io.github.belkaalyenka.alarm.*
+import io.github.belkaalyenka.event.EventLog
+import io.github.belkaalyenka.event.EventRepository
+import io.github.belkaalyenka.event.InMemoryEventRepository
+import io.github.belkaalyenka.event.PostgresEventRepository
 import io.github.belkaalyenka.routes.routes
 import io.ktor.serialization.kotlinx.json.*
 import io.ktor.server.application.*
@@ -24,10 +28,17 @@ fun main() {
         if (AppConfig.dbEnabled) FallbackAlarmRepository(PostgresAlarmRepository(), InMemoryAlarmRepository())
         else InMemoryAlarmRepository()
 
+    val events: EventRepository =
+        if (AppConfig.dbEnabled) PostgresEventRepository()
+        else InMemoryEventRepository(AppConfig.eventMemoryCapacity)
+
+    EventLog.start(events, alarms)
+
     val server = embeddedServer(Netty, port = AppConfig.port, host = AppConfig.host) {
         monitor.subscribe(ApplicationStarted) { MqttService.start(alarms) }
         monitor.subscribe(ApplicationStopping) {
             MqttService.stop()
+            EventLog.stop()
             Database.close()
         }
         install(ContentNegotiation) { json() }
@@ -37,7 +48,7 @@ fun main() {
             maxFrameSize = 64 * 1024L
             masking = false
         }
-        routing { routes(alarms) }
+        routing { routes(alarms, events) }
     }
 
     logger.info("⚙️ Конфиг: ${AppConfig.describe()}")

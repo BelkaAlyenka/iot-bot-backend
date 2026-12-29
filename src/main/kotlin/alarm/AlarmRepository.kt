@@ -41,6 +41,7 @@ interface AlarmRepository {
     suspend fun active(): List<Alarm>
     suspend fun unattended(timeoutMs: Long, now: Long = System.currentTimeMillis()): List<Alarm>
     suspend fun all(): List<Alarm>
+    suspend fun purgeAccepted(days: Int): Int
 }
 
 class InMemoryAlarmRepository : AlarmRepository {
@@ -73,6 +74,13 @@ class InMemoryAlarmRepository : AlarmRepository {
             }
         }
         return outcome
+    }
+
+    override suspend fun purgeAccepted(days: Int): Int {
+        val cutoff = System.currentTimeMillis() - days * 86_400_000L
+        val victims = alarms.values.filter { it.state == AlarmState.ACCEPTED && (it.acceptedAt ?: 0) < cutoff }
+        victims.forEach { alarms.remove(it.alarmId); escalated.remove(it.alarmId) }
+        return victims.size
     }
 
     override suspend fun active(): List<Alarm> =

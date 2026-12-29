@@ -26,10 +26,12 @@ import io.ktor.server.websocket.*
 import io.ktor.websocket.*
 import kotlinx.coroutines.CancellationException
 import org.slf4j.LoggerFactory
+import io.github.belkaalyenka.event.EventRepository
+import io.github.belkaalyenka.event.eventRoutes
 
 private val logger = LoggerFactory.getLogger("Routes")
 
-fun Route.routes(alarms: AlarmRepository) {
+fun Route.routes(alarms: AlarmRepository, events: EventRepository) {
 
     staticResources("/", "static")
 
@@ -114,12 +116,15 @@ fun Route.routes(alarms: AlarmRepository) {
             WebSocketHub.remove(this)
         }
     }
+
     videoRoutes()
     clipRoutes()
     alarmRoutes(alarms)
     deviceRoutes()
     botRoutes()
+    eventRoutes(events, alarms)
 }
+
 
 
 

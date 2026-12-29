@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Журнал событий · IoT Control</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%93%9C%3C/text%3E%3C/svg%3E">
+    <style>
+        :root{
+          --bg:#060912;--bg2:#0a1020;--surface:rgba(17,25,44,.74);--surface2:rgba(24,34,58,.84);--overlay:rgba(8,13,26,.9);
+          --line:rgba(148,163,184,.16);--line2:rgba(148,163,184,.3);
+          --text:#e8eefb;--muted:#94a6c4;--dim:#64748b;
+          --cyan:#22d3ee;--blue:#3b82f6;--indigo:#6366f1;--magenta:#e879f9;--green:#4ade80;--amber:#fbbf24;--red:#fb7185;
+          --r:16px;--rs:10px;--shadow:0 18px 44px rgba(2,6,20,.55);
+          --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;--sans:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+        }
+        *{box-sizing:border-box}
+        body{margin:0;min-height:100vh;background:var(--bg);color:var(--text);font-family:var(--sans);font-size:15px;line-height:1.5;
+          scrollbar-color:var(--indigo) rgba(148,163,184,.07);scrollbar-width:thin}
+        *::-webkit-scrollbar{width:10px;height:10px}
+        *::-webkit-scrollbar-track{background:rgba(148,163,184,.07);border-radius:10px}
+        *::-webkit-scrollbar-thumb{background:linear-gradient(180deg,var(--cyan),var(--indigo));border-radius:10px;border:2px solid transparent;background-clip:padding-box}
+        *::-webkit-scrollbar-thumb:hover{background:linear-gradient(180deg,#67e8f9,#818cf8);background-clip:padding-box}
+        .bg{position:fixed;inset:0;z-index:-2;background:
+          radial-gradient(1100px 640px at 10% -10%,rgba(34,211,238,.15),transparent 60%),
+          radial-gradient(900px 600px at 92% 2%,rgba(99,102,241,.17),transparent 62%),
+          radial-gradient(800px 640px at 55% 110%,rgba(232,121,249,.1),transparent 60%),
+          linear-gradient(180deg,var(--bg),var(--bg2) 55%,var(--bg))}
+        .grain{position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.05;mix-blend-mode:overlay;
+          background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E")}
+
+        header{position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:12px 20px;
+          background:var(--overlay);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+        .mark{width:36px;height:36px;border-radius:11px;display:grid;place-items:center;flex:none;font-size:18px;
+          background:linear-gradient(140deg,var(--cyan),var(--indigo));box-shadow:0 0 20px rgba(34,211,238,.3)}
+        h1{margin:0;font-size:16px;font-weight:700}
+        .sub{margin:0;font-size:11px;color:var(--muted);letter-spacing:.09em;text-transform:uppercase}
+        .chips{display:flex;gap:8px;flex-wrap:wrap;margin-left:auto}
+        .chip{display:inline-flex;align-items:center;gap:7px;padding:6px 11px;border-radius:999px;background:var(--surface2);
+          border:1px solid var(--line);font-size:12px;color:var(--muted);font-family:var(--mono);white-space:nowrap}
+        .chip b{color:var(--text)}
+        .dot{width:8px;height:8px;border-radius:50%;background:var(--dim)}
+        .dot.on{background:var(--green);box-shadow:0 0 10px var(--green);animation:pulse 2.2s infinite}
+        .dot.warn{background:var(--amber);box-shadow:0 0 10px var(--amber)}
+        .dot.off{background:var(--red);box-shadow:0 0 10px var(--red)}
+        @keyframes pulse{0%,100%{opacity:1}50%{opacity:.45}}
+        a.back,.btn{border:1px solid var(--line2);border-radius:var(--rs);padding:8px 13px;font-size:12.5px;font-weight:600;
+          background:var(--surface2);color:var(--text);cursor:pointer;text-decoration:none;transition:.16s;font-family:var(--sans)}
+        a.back:hover,.btn:hover{border-color:var(--cyan);box-shadow:0 0 16px rgba(34,211,238,.2);transform:translateY(-1px)}
+        .btn.primary{background:linear-gradient(135deg,var(--cyan),var(--blue));color:#04121a;border-color:transparent}
+        .btn.danger{background:linear-gradient(135deg,var(--red),#e11d48);color:#fff;border-color:transparent}
+        .btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+
+        main{max-width:1560px;margin:0 auto;padding:20px;display:grid;grid-template-columns:300px 1fr;gap:18px;align-items:start}
+        .rail{position:sticky;top:78px;display:flex;flex-direction:column;gap:14px}
+        .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px;backdrop-filter:blur(10px);box-shadow:var(--shadow)}
+        .card h2{margin:0 0 12px;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+        label.f{display:block;font-size:11.5px;color:var(--muted);margin:10px 0 5px}
+        input[type=search],input[type=number],input[type=datetime-local],select{width:100%;padding:9px 11px;border-radius:var(--rs);
+          background:var(--surface2);border:1px solid var(--line2);color:var(--text);font-family:var(--mono);font-size:12.5px}
+        input:focus,select:focus{outline:none;border-color:var(--cyan);box-shadow:0 0 14px rgba(34,211,238,.18)}
+        .seg{display:flex;gap:4px;flex-wrap:wrap}
+        .seg button{flex:1;min-width:44px;padding:7px 4px;font-size:11.5px;font-family:var(--mono);border-radius:8px;
+          border:1px solid var(--line);background:var(--surface2);color:var(--muted);cursor:pointer;transition:.15s}
+        .seg button:hover{color:var(--text);border-color:var(--line2)}
+        .seg button.on{background:linear-gradient(135deg,rgba(34,211,238,.24),rgba(99,102,241,.24));border-color:var(--cyan);color:var(--text)}
+        .sw{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;font-size:12.5px;color:var(--muted);cursor:pointer;border-top:1px solid var(--line)}
+        .sw:first-of-type{border-top:none}
+        .track{width:40px;height:22px;border-radius:999px;background:rgba(148,163,184,.2);position:relative;flex:none;transition:.18s;border:1px solid var(--line)}
+        .track i{position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:var(--dim);transition:.18s}
+        .sw.on .track{background:linear-gradient(90deg,var(--cyan),var(--blue));border-color:transparent}
+        .sw.on .track i{left:20px;background:#fff}
+        .sw.on{color:var(--text)}
+        .row{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+        .row .btn{flex:1;text-align:center}
+
+        .stats{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+        .stat{flex:1;min-width:130px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+        .stat span{display:block;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim)}
+        .stat b{font-family:var(--mono);font-size:19px;color:var(--cyan)}
+
+        .ledger{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);overflow:hidden}
+        .ledger-head{display:flex;align-items:center;gap:10px;padding:13px 16px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+        .ledger-head .t{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+        .ledger-head .sp{margin-left:auto;font-family:var(--mono);font-size:11.5px;color:var(--dim)}
+        #list{list-style:none;margin:0;padding:8px;max-height:64vh;overflow-y:auto;display:flex;flex-direction:column;gap:6px}
+        #list.compact .ev{padding:7px 11px}
+        #list.compact .ev details{display:none}
+        .ev{border-left:3px solid var(--blue);border-radius:10px;background:var(--surface2);padding:11px 13px;animation:in .22s ease}
+        @keyframes in{from{opacity:0;transform:translateY(-4px)}}
+        .ev .top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+        .kind{font-family:var(--mono);font-size:11px;font-weight:700;padding:3px 8px;border-radius:6px;background:rgba(59,130,246,.18);color:#bfdbfe}
+        .ev .dev{font-family:var(--mono);font-size:11.5px;color:var(--muted)}
+        .ev .time{margin-left:auto;font-family:var(--mono);font-size:11px;color:var(--dim);white-space:nowrap}
+        .ev details{margin-top:8px}
+        .ev summary{cursor:pointer;font-size:11.5px;color:var(--dim);font-family:var(--mono)}
+        .ev summary:hover{color:var(--cyan)}
+        .ev pre{margin:8px 0 0;padding:10px;border-radius:8px;background:rgba(2,6,20,.6);border:1px solid var(--line);
+          font-family:var(--mono);font-size:11.5px;color:#cbd5e1;overflow-x:auto;white-space:pre-wrap;word-break:break-word}
+        .ev .copy{margin-top:6px;padding:5px 9px;font-size:11px;border-radius:7px;border:1px solid var(--line2);background:transparent;color:var(--muted);cursor:pointer}
+        .ev .copy:hover{border-color:var(--cyan);color:var(--text)}
+        .ev.k-ALARM,.ev.k-ALARM_ESCALATION{border-left-color:var(--red)}
+        .ev.k-ALARM .kind,.ev.k-ALARM_ESCALATION .kind{background:rgba(225,29,72,.22);color:#fecdd3}
+        .ev.k-ALARM_ACK,.ev.k-LED_STATE{border-left-color:var(--green)}
+        .ev.k-ALARM_ACK .kind,.ev.k-LED_STATE .kind{background:rgba(74,222,128,.18);color:#bbf7d0}
+        .ev.k-BUTTON_PRESSED{border-left-color:var(--amber)}
+        .ev.k-BUTTON_PRESSED .kind{background:rgba(251,191,36,.18);color:#fde68a}
+        .ev.k-AUDIO_RECEIVED{border-left-color:var(--indigo)}
+        .ev.k-AUDIO_RECEIVED .kind{background:rgba(99,102,241,.2);color:#c7d2fe}
+        .ev.k-VIDEO_STATUS,.ev.k-RECORDING,.ev.k-CLIP_SAVED{border-left-color:var(--magenta)}
+        .ev.k-VIDEO_STATUS .kind,.ev.k-RECORDING .kind,.ev.k-CLIP_SAVED .kind{background:rgba(232,121,249,.18);color:#f5d0fe}
+        .ev.k-DEVICE_STATUS{border-left-color:var(--cyan)}
+        .ev.k-DEVICE_STATUS .kind{background:rgba(34,211,238,.18);color:#a5f3fc}
+        .empty{padding:40px 20px;text-align:center;color:var(--dim);font-family:var(--mono);font-size:12.5px}
+        .skel{height:52px;border-radius:10px;background:linear-gradient(90deg,rgba(148,163,184,.07),rgba(148,163,184,.16),rgba(148,163,184,.07));
+          background-size:200% 100%;animation:sh 1.3s linear infinite;margin:6px 8px}
+        @keyframes sh{to{background-position:-200% 0}}
+        .pager{display:flex;align-items:center;gap:8px;padding:12px 16px;border-top:1px solid var(--line);flex-wrap:wrap}
+        .pager .info{font-family:var(--mono);font-size:11.5px;color:var(--muted)}
+        .pager .jump{width:74px}
+        .toasts{position:fixed;right:18px;bottom:18px;z-index:90;display:flex;flex-direction:column;gap:8px;max-width:330px}
+        .toast{padding:11px 14px;border-radius:12px;background:var(--overlay);border:1px solid var(--line2);backdrop-filter:blur(10px);font-size:12.5px;box-shadow:var(--shadow)}
+        .toast.err{border-color:rgba(251,113,133,.5);color:#ffd7de}
+        .toast.ok{border-color:rgba(74,222,128,.5);color:#c9f7d8}
+        footer{max-width:1560px;margin:0 auto;padding:4px 20px 28px;color:var(--dim);font-size:11px;font-family:var(--mono)}
+        kbd{font-family:var(--mono);font-size:10.5px;padding:2px 5px;border-radius:5px;border:1px solid var(--line2);background:var(--surface2);color:var(--muted)}
+        @media (max-width:1040px){main{grid-template-columns:1fr}.rail{position:static}}
+        @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+    </style>
+</head>
+<body>
+<div class="bg"></div><div class="grain"></div>
+
+<header>
+    <div class="mark">📜</div>
+    <div><h1>Журнал событий</h1><p class="sub">архив · поиск · выгрузка</p></div>
+    <div class="chips">
+        <span class="chip"><i class="dot" id="d-db"></i>БД <b id="c-db">…</b></span>
+        <span class="chip">найдено <b id="c-total">—</b></span>
+        <span class="chip"><i class="dot" id="d-live"></i>live <b id="c-live">выкл</b></span>
+    </div>
+    <a class="back" href="/">← Пульт</a>
+    <button class="btn" id="token-btn">Токен</button>
+</header>
+
+<main>
+    <div class="rail">
+        <div class="card">
+            <h2>Фильтры</h2>
+            <label class="f" for="q">Поиск по содержимому</label>
+            <input type="search" id="q" placeholder="alarmId, имя файла, текст…">
+            <label class="f" for="kind">Тип события</label>
+            <select id="kind"><option value="">все типы</option></select>
+            <label class="f" for="device">Устройство</label>
+            <select id="device"><option value="">все устройства</option></select>
+            <label class="f">Период</label>
+            <div class="seg" id="range">
+                <button data-min="15">15м</button><button data-min="60">1ч</button>
+                <button data-min="1440">24ч</button><button data-min="10080">7д</button>
+                <button data-min="0" class="on">всё</button>
+            </div>
+            <label class="f" for="from">С</label>
+            <input type="datetime-local" id="from">
+            <label class="f" for="to">По</label>
+            <input type="datetime-local" id="to">
+            <div class="row"><button class="btn" id="reset">↺ Сбросить</button></div>
+        </div>
+
+        <div class="card">
+            <h2>Отображение</h2>
+            <label class="f" for="limit">На странице</label>
+            <select id="limit"><option>25</option><option selected>50</option><option>100</option><option>200</option></select>
+            <label class="f" for="order">Порядок</label>
+            <select id="order"><option value="desc">сначала новые</option><option value="asc">сначала старые</option></select>
+            <div class="sw" id="live"><span>Live-обновление (5 с)</span><span class="track"><i></i></span></div>
+            <div class="sw" id="density"><span>Плотный список</span><span class="track"><i></i></span></div>
+            <div class="row">
+                <button class="btn primary" id="exp-json">⬇ JSON</button>
+                <button class="btn" id="exp-csv">⬇ CSV</button>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>Хранение</h2>
+            <label class="f" for="days">Удалить записи старше, дней</label>
+            <input type="number" id="days" min="1" max="365" value="30">
+            <div class="row"><button class="btn danger" id="purge">🧹 Очистить</button></div>
+            <p style="font-size:11px;color:var(--dim);margin:10px 0 0">Удаляются события и принятые тревоги старше указанного срока. Действие необратимо.</p>
+        </div>
+    </div>
+
+    <div>
+        <div class="stats">
+            <div class="stat"><span>всего найдено</span><b id="s-total">—</b></div>
+            <div class="stat"><span>типов событий</span><b id="s-kinds">—</b></div>
+            <div class="stat"><span>устройств</span><b id="s-devices">—</b></div>
+            <div class="stat"><span>страница</span><b id="s-page">—</b></div>
+        </div>
+
+        <div class="ledger">
+            <div class="ledger-head">
+                <span class="t">Лента</span>
+                <span class="sp" id="range-info">—</span>
+            </div>
+            <ul id="list"></ul>
+            <div class="pager">
+                <button class="btn" id="first">⏮</button>
+                <button class="btn" id="prev">← Назад</button>
+                <span class="info" id="p-info">—</span>
+                <button class="btn" id="next">Вперёд →</button>
+                <button class="btn" id="last">⏭</button>
+                <input type="number" class="jump" id="jump" min="1" value="1">
+                <button class="btn" id="go">Перейти</button>
+                <span class="info" style="margin-left:auto"><kbd>/</kbd> поиск · <kbd>←</kbd><kbd>→</kbd> страницы</span>
+            </div>
+        </div>
+    </div>
+</main>
+
+<footer>Журнал пишется в фоне из WebSocket-рассылки. Телеметрия бота не журналируется. Retention выполняется автоматически раз в 6 часов.</footer>
+<div class="toasts" id="toasts"></div>
+
+<script>
+    "use strict";
+    const $ = id => document.getElementById(id);
+    let authRequired = false, page = { items: [], total: 0, limit: 50, offset: 0 }, meta = { kinds: [], devices: [], dbState: "DISABLED" };
+    let liveTimer = null, loading = false;
+    const prefs = Object.assign({ limit: 50, order: "desc", live: false, compact: false }, JSON.parse(localStorage.getItem("iot.history") || "{}"));
+
+    function savePrefs(){ localStorage.setItem("iot.history", JSON.stringify(prefs)); }
+    function toast(msg, kind){
+      const el = document.createElement("div"); el.className = "toast " + (kind || ""); el.textContent = msg;
+      $("toasts").appendChild(el); setTimeout(() => el.remove(), 3600);
+    }
+    async function initAuth(){
+      try { const h = await fetch("/health").then(r => r.json()); authRequired = !!h.authRequired; } catch { authRequired = false; }
+    }
+    function getToken(force){
+      if (!authRequired) return "";
+      if (force) localStorage.removeItem("appToken");
+      let t = localStorage.getItem("appToken");
+      if (!t) { t = prompt("Токен доступа к пульту:"); if (t) localStorage.setItem("appToken", t.trim()); }
+      return (t || "").trim();
+    }
+    $("token-btn").onclick = () => { getToken(true); loadMeta(); load(); };
+
+    function state(){
+      return {
+        q: $("q").value.trim(), kind: $("kind").value, device: $("device").value,
+        from: $("from").value ? new Date($("from").value).getTime() : "",
+        to: $("to").value ? new Date($("to").value).getTime() : "",
+        limit: Number($("limit").value), order: $("order").value, offset: page.offset
+      };
+    }
+    function queryString(s, extra){
+      const p = new URLSearchParams();
+      Object.entries(s).forEach(([k, v]) => { if (v !== "" && v !== null && v !== undefined) p.set(k, v); });
+      Object.entries(extra || {}).forEach(([k, v]) => p.set(k, v));
+      return p.toString();
+    }
+    function syncUrl(){
+      const s = state(); const p = new URLSearchParams();
+      Object.entries(s).forEach(([k, v]) => { if (v !== "" && v !== 0) p.set(k, v); });
+      history.replaceState(null, "", location.pathname + (p.toString() ? "?" + p : ""));
+    }
+    function readUrl(){
+      const p = new URLSearchParams(location.search);
+      if (p.has("q")) $("q").value = p.get("q");
+      if (p.has("kind")) $("kind").value = p.get("kind");
+      if (p.has("device")) $("device").value = p.get("device");
+      if (p.has("from")) $("from").value = toLocalInput(Number(p.get("from")));
+      if (p.has("to")) $("to").value = toLocalInput(Number(p.get("to")));
+      if (p.has("limit")) { $("limit").value = p.get("limit"); prefs.limit = Number(p.get("limit")); }
+      if (p.has("order")) { $("order").value = p.get("order"); prefs.order = p.get("order"); }
+      page.offset = Number(p.get("offset") || 0);
+    }
+    function toLocalInput(ms){
+      const d = new Date(ms - new Date().getTimezoneOffset() * 60000);
+      return d.toISOString().slice(0, 16);
+    }
+
+    async function loadMeta(){
+      try {
+        const r = await fetch("/api/events/meta", { headers: { "X-App-Token": getToken() } });
+        if (r.status === 401) { getToken(true); return; }
+        if (!r.ok) return;
+        meta = await r.json();
+        fill($("kind"), meta.kinds, "все типы");
+        fill($("device"), meta.devices, "все устройства");
+        $("s-kinds").textContent = meta.kinds.length;
+        $("s-devices").textContent = meta.devices.length;
+        const ok = meta.dbState === "CONNECTED";
+        $("d-db").className = "dot " + (ok ? "on" : meta.dbState === "CONNECTING" ? "warn" : "off");
+        $("c-db").textContent = ok ? "подключена" : meta.dbState === "CONNECTING" ? "подключение" : meta.dbState === "DISABLED" ? "память" : "закрыта";
+      } catch {}
+    }
+    function fill(sel, values, placeholder){
+      const keep = sel.value;
+      sel.innerHTML = `<option value="">${placeholder}</option>` + values.map(v => `<option value="${v}">${v}</option>`).join("");
+      sel.value = values.includes(keep) ? keep : "";
+    }
+
+    function skeleton(){
+      $("list").innerHTML = "";
+      for (let i = 0; i < 6; i++) { const d = document.createElement("div"); d.className = "skel"; $("list").appendChild(d); }
+    }
+    async function load(){
+      if (loading) return;
+      loading = true; skeleton(); syncUrl();
+      try {
+        const r = await fetch("/api/events?" + queryString(state()), { headers: { "X-App-Token": getToken() } });
+        if (r.status === 401) { getToken(true); loading = false; return load(); }
+        if (!r.ok) { const e = await r.json().catch(() => ({})); throw new Error(e.error || r.statusText); }
+        page = await r.json();
+        render();
+      } catch (e) {
+        $("list").innerHTML = `<div class="empty">Не удалось загрузить журнал: ${e.message}<br><br><button class="btn" onclick="load()">Повторить</button></div>`;
+      } finally { loading = false; }
+    }
+    function render(){
+      const list = $("list");
+      list.className = prefs.compact ? "compact" : "";
+      list.innerHTML = "";
+      $("c-total").textContent = page.total;
+      $("s-total").textContent = page.total;
+      const pageNum = Math.floor(page.offset / page.limit) + 1;
+      const pages = Math.max(1, Math.ceil(page.total / page.limit));
+      $("s-page").textContent = pageNum + " / " + pages;
+      $("p-info").textContent = page.total ? `${page.offset + 1}–${Math.min(page.offset + page.limit, page.total)} из ${page.total}` : "нет записей";
+      $("jump").value = pageNum; $("jump").max = pages;
+      $("first").disabled = $("prev").disabled = page.offset <= 0;
+      $("next").disabled = $("last").disabled = page.offset + page.limit >= page.total;
+
+      if (!page.items.length) {
+        list.innerHTML = `<div class="empty">Под фильтры ничего не подошло.<br>Смягчи период или очисти поиск.</div>`;
+        $("range-info").textContent = "—";
+        return;
+      }
+      const times = page.items.map(e => e.createdAt);
+      $("range-info").textContent = new Date(Math.min(...times)).toLocaleString("ru-RU") + "  →  " + new Date(Math.max(...times)).toLocaleString("ru-RU");
+
+      page.items.forEach(e => {
+        const li = document.createElement("li");
+        li.className = "ev k-" + e.kind;
+        const payload = JSON.stringify(e.payload, null, 2);
+        li.innerHTML =
+          `<div class="top"><span class="kind"></span><span class="dev"></span><span class="time"></span></div>` +
+          `<details><summary>payload</summary><pre></pre><button class="copy">Скопировать</button></details>`;
+        li.querySelector(".kind").textContent = e.kind;
+        li.querySelector(".dev").textContent = e.device || "—";
+        li.querySelector(".time").textContent = new Date(e.createdAt).toLocaleString("ru-RU");
+        li.querySelector("pre").textContent = payload;
+        li.querySelector(".copy").onclick = async () => {
+          try { await navigator.clipboard.writeText(payload); toast("Payload скопирован", "ok"); }
+          catch { toast("Буфер обмена недоступен", "err"); }
+        };
+        list.appendChild(li);
+      });
+    }
+
+    function setRange(minutes){
+      document.querySelectorAll("#range button").forEach(b => b.classList.toggle("on", Number(b.dataset.min) === minutes));
+      if (minutes === 0) { $("from").value = ""; $("to").value = ""; }
+      else { $("from").value = toLocalInput(Date.now() - minutes * 60000); $("to").value = ""; }
+      page.offset = 0; load();
+    }
+    document.querySelectorAll("#range button").forEach(b => b.onclick = () => setRange(Number(b.dataset.min)));
+
+    let searchTimer = null;
+    $("q").oninput = () => { clearTimeout(searchTimer); searchTimer = setTimeout(() => { page.offset = 0; load(); }, 300); };
+    ["kind", "device", "from", "to", "order"].forEach(id => $(id).onchange = () => { page.offset = 0; load(); });
+    $("limit").onchange = () => { prefs.limit = Number($("limit").value); savePrefs(); page.offset = 0; load(); };
+
+    $("first").onclick = () => { page.offset = 0; load(); };
+    $("prev").onclick = () => { page.offset = Math.max(0, page.offset - page.limit); load(); };
+    $("next").onclick = () => { page.offset += page.limit; load(); };
+    $("last").onclick = () => { page.offset = Math.max(0, (Math.ceil(page.total / page.limit) - 1) * page.limit); load(); };
+    $("go").onclick = () => {
+      const n = Math.max(1, Number($("jump").value) || 1);
+      page.offset = (n - 1) * page.limit; load();
+    };
+
+    function setLive(on){
+      prefs.live = on; savePrefs();
+      $("live").classList.toggle("on", on);
+      $("d-live").className = "dot " + (on ? "on" : "");
+      $("c-live").textContent = on ? "вкл" : "выкл";
+      clearInterval(liveTimer);
+      if (on) liveTimer = setInterval(() => { if (!document.hidden) { loadMeta(); load(); } }, 5000);
+    }
+    $("live").onclick = () => setLive(!prefs.live);
+    $("density").onclick = () => {
+      prefs.compact = !prefs.compact; savePrefs();
+      $("density").classList.toggle("on", prefs.compact); render();
+    };
+
+    function exportUrl(format){
+      const s = state(); delete s.offset; s.limit = 5000;
+      return "/api/events/export?" + queryString(s, { format, token: getToken() });
+    }
+    $("exp-json").onclick = () => { location.href = exportUrl("json"); toast("Выгрузка JSON началась", "ok"); };
+    $("exp-csv").onclick = () => { location.href = exportUrl("csv"); toast("Выгрузка CSV началась", "ok"); };
+
+    $("purge").onclick = async () => {
+      const days = Number($("days").value);
+      if (!(days >= 1 && days <= 365)) return toast("Дней должно быть от 1 до 365", "err");
+      if (!confirm(`Удалить события и принятые тревоги старше ${days} дней? Действие необратимо.`)) return;
+      try {
+        const r = await fetch("/api/events/purge", {
+          method: "POST", headers: { "Content-Type": "application/json", "X-App-Token": getToken() },
+          body: JSON.stringify({ days })
+        });
+        if (r.status === 401) { getToken(true); return; }
+        const d = await r.json();
+        if (!r.ok) return toast(d.error || "Ошибка очистки", "err");
+        toast(`Удалено: событий ${d.eventsDeleted}, тревог ${d.alarmsDeleted}`, "ok");
+        loadMeta(); load();
+      } catch { toast("Ошибка сети", "err"); }
+    };
+
+    $("reset").onclick = () => {
+      $("q").value = ""; $("kind").value = ""; $("device").value = ""; $("from").value = ""; $("to").value = "";
+      $("order").value = prefs.order = "desc"; $("limit").value = prefs.limit = 50; savePrefs();
+      document.querySelectorAll("#range button").forEach(b => b.classList.toggle("on", b.dataset.min === "0"));
+      page.offset = 0; load(); toast("Фильтры сброшены", "ok");
+    };
+
+    document.addEventListener("keydown", e => {
+      if (e.target.tagName === "INPUT" || e.target.tagName === "SELECT") {
+        if (e.key === "Escape") { e.target.blur(); }
+        return;
+      }
+      if (e.key === "/") { e.preventDefault(); $("q").focus(); }
+      if (e.key === "ArrowLeft" && !$("prev").disabled) $("prev").click();
+      if (e.key === "ArrowRight" && !$("next").disabled) $("next").click();
+    });
+
+    $("limit").value = prefs.limit; $("order").value = prefs.order;
+    $("density").classList.toggle("on", prefs.compact);
+    initAuth().then(async () => { readUrl(); await loadMeta(); readUrl(); setLive(prefs.live); load(); });
+</script>
+</body>
+</html>

@@ -1,5 +1,7 @@
 package io.github.belkaalyenka.config
 
+import org.slf4j.LoggerFactory
+
 /**
  * Единая точка чтения настроек.
  * Локально работают значения по умолчанию, на VPS приходят из env.
@@ -7,11 +9,27 @@ package io.github.belkaalyenka.config
  */
 object AppConfig {
 
+    private val logger = LoggerFactory.getLogger(AppConfig::class.java)
+
     private fun env(name: String): String? =
         System.getenv(name)?.trim()?.takeIf { it.isNotEmpty() }
 
+    private fun intEnv(name: String, default: Int, min: Int, max: Int): Int {
+        val raw = env(name) ?: return default
+        val parsed = raw.toIntOrNull()
+        if (parsed == null) {
+            logger.warn("⚠️ $name='$raw' не число → использую $default")
+            return default
+        }
+        val clamped = parsed.coerceIn(min, max)
+        if (clamped != parsed) {
+            logger.warn("⚠️ $name=$parsed вне диапазона $min..$max → использую $clamped")
+        }
+        return clamped
+    }
+
     // Сервер
-    val port: Int = env("PORT")?.toIntOrNull() ?: 8080
+    val port: Int = intEnv("PORT", 8080, 1, 65535)
     val host: String = env("HOST") ?: "0.0.0.0"
 
     // MQTT
@@ -27,7 +45,13 @@ object AppConfig {
     val dbUrl: String = env("DB_URL") ?: "jdbc:postgresql://localhost:5432/iot"
     val dbUser: String = env("DB_USER") ?: "iot"
     val dbPassword: String = env("DB_PASSWORD") ?: "iot"
-    val dbPoolSize: Int = env("DB_POOL_SIZE")?.toIntOrNull() ?: 5
+    val dbPoolSize: Int = intEnv("DB_POOL_SIZE", 5, 1, 50)
+
+    // Журнал событий и очистка истории
+    val eventBufferSize: Int = intEnv("EVENT_BUFFER_SIZE", 512, 64, 100_000)
+    val eventMemoryCapacity: Int = intEnv("EVENT_MEMORY_CAPACITY", 2000, 100, 1_000_000)
+    val eventRetentionDays: Int = intEnv("EVENT_RETENTION_DAYS", 30, 1, 3650)
+    val alarmRetentionDays: Int = intEnv("ALARM_RETENTION_DAYS", 30, 1, 3650)
 
     // Alarms & Timeouts
     val alarmEscalationTimeoutMs: Long = env("ALARM_ESCALATION_TIMEOUT_MS")?.toLongOrNull() ?: 60_000L
@@ -52,13 +76,15 @@ object AppConfig {
     // Бот (управление движением)
     val botCmdTtlMs: Long = env("BOT_CMD_TTL_MS")?.toLongOrNull() ?: 400L
     val botWatchdogGraceMs: Long = env("BOT_WATCHDOG_GRACE_MS")?.toLongOrNull() ?: 200L
-    val botMaxSpeed: Int = env("BOT_MAX_SPEED")?.toIntOrNull() ?: 100
+    val botMaxSpeed: Int = intEnv("BOT_MAX_SPEED", 100, 1, 100)
 
     fun describe(): String =
         "port=$port host=$host broker=$brokerUrl prefix=$topicPrefix " +
                 "clientId=$mqttClientId cleanSession=$mqttCleanSession " +
                 "mqttAuth=${mqttUser != null && mqttPassword != null} " +
-                "db=${if (dbEnabled) dbUrl else "off"} " +
+                "db=${if (dbEnabled) dbUrl else "off"} poolSize=$dbPoolSize " +
+                "eventBuf=$eventBufferSize eventMem=$eventMemoryCapacity " +
+                "retention=${eventRetentionDays}d/${alarmRetentionDays}d " +
                 "tokenGuard=${appToken != null} audioDir=$audioDir " +
                 "offlineTimeout=${deviceOfflineTimeoutMs}ms " +
                 "botCmdTtl=${botCmdTtlMs}ms botMaxSpeed=$botMaxSpeed " +

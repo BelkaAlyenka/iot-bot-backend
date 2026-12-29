@@ -47,6 +47,11 @@ class FallbackAlarmRepository(
             memory.accept(alarmId, acceptedAt)
         }
 
+    override suspend fun purgeAccepted(days: Int): Int =
+        try { primary.purgeAccepted(days) }
+        catch (e: CancellationException) { throw e }
+        catch (e: Exception) { dirty.set(true); memory.purgeAccepted(days) }
+
     override suspend fun active(): List<Alarm> =
         try {
             maybeReplay()
